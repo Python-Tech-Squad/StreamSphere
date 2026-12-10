@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum TitleType {
+  MOVIE
+  SERIES
+}
+
+enum OfferType {
+  FLATRATE
+  RENT
+  BUY
+  FREE
+  ADS
+}
+
+enum WatchStatus {
+  WANT
+  WATCHING
+  WATCHED
+}
+
+model User {
+  id            String             @id @default(cuid())
+  email         String             @unique
+  passwordHash  String
+  name          String?
+  role          Role               @default(USER)
+  createdAt     DateTime           @default(now())
+  preference    UserPreference?
+  subscriptions UserSubscription[]
+  watchlist     WatchlistItem[]
+}
+
+model UserPreference {
+  userId    String   @id
+  languages String[]
+  genreIds  Int[]
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Provider {
+  id           Int                @id @default(autoincrement())
+  tmdbId       Int                @unique
+  name         String
+  logoUrl      String?
+  priority     Int                @default(999)
+  availability Availability[]
+  subscribers  UserSubscription[]
+}
+
+model UserSubscription {
+  userId      String
+  providerId  Int
+  monthlyCost Decimal?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    Provider @relation(fields: [providerId], references: [id])
+
+  @@id([userId, providerId])
+}
+
+model Title {
+  id           Int             @id @default(autoincrement())
+  tmdbId       Int
+  type         TitleType
+  name         String
+  overview     String?
+  language     String
+  releaseDate  DateTime?
+  runtime      Int?
+  rating       Float?
+  popularity   Float           @default(0)
+  posterUrl    String?
+  backdropUrl  String?
+  trailerUrl   String?
+  watchLink    String?
+  detailsSynced Boolean        @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  genres       TitleGenre[]
+  credits      Credit[]
+  availability Availability[]
+  watchlist    WatchlistItem[]
+
+  @@unique([tmdbId, type])
+  @@index([popularity])
+  @@index([language])
+}
+
+model Genre {
+  id     Int          @id
+  name   String
+  titles TitleGenre[]
+}
+
+model TitleGenre {
+  titleId Int
+  genreId Int
+  title   Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id])
+
+  @@id([titleId, genreId])
+}
+
+model Person {
+  id         Int      @id @default(autoincrement())
+  tmdbId     Int      @unique
+  name       String
+  profileUrl String?
+  credits    Credit[]
+}
+
+model Credit {
+  titleId   Int
+  personId  Int
+  role      String
+  character String?
+  order     Int?
+  title     Title  @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  person    Person @relation(fields: [personId], references: [id])
+
+  @@id([titleId, personId, role])
+}
+
+model Availability {
+  id         Int       @id @default(autoincrement())
+  titleId    Int
+  providerId Int
+  region     String    @default("IN")
+  offerType  OfferType
+  firstSeen  DateTime  @default(now())
+  lastSeen   DateTime  @default(now())
+  title      Title     @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  provider   Provider  @relation(fields: [providerId], references: [id])
+
+  @@unique([titleId, providerId, region, offerType])
+  @@index([providerId, region])
+}
+
+model WatchlistItem {
+  userId  String
+  titleId Int
+  status  WatchStatus @default(WANT)
+  addedAt DateTime    @default(now())
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title   Title       @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, titleId])
+}
+
+model SyncLog {
+  id         Int       @id @default(autoincrement())
+  job        String
+  status     String
+  items      Int       @default(0)
+  error      String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+}
