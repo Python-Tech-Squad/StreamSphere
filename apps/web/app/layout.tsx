@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { SmoothScroll } from '@/components/SmoothScroll';
+import { FirebaseAnalytics } from '@/components/FirebaseAnalytics';
 
 const manrope = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-manrope' });
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </footer>
         </SmoothScroll>
+        <FirebaseAnalytics />
         <Toaster theme="dark" position="bottom-center" toastOptions={{ className: 'font-sans font-semibold !rounded-2xl' }} />
       </body>
     </html>
