@@ -24,7 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="font-bold text-text">
                 Stream<span className="text-primary">Sphere</span>
               </span>
-              <span>Data from TMDB and JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+              <span>
+                Data from TMDB, JustWatch and TVmaze (CC BY-SA). This product uses the TMDB API but is not endorsed or certified by TMDB.
+              </span>
             </div>
           </footer>
         </SmoothScroll>

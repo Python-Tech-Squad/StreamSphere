@@ -11,7 +11,7 @@ apps/api/
   src/users/                    /me, preferences, subscriptions
   src/catalog/                  providers, genres, search, title detail, home feed
   src/watchlist/                CRUD on WatchlistItem
-  src/sync/                     TmdbClient, SyncService (cron), admin endpoints, CLI
+  src/sync/                     TmdbClient, TvmazeSync, SyncService (cron), admin endpoints, CLI
   test/                         integration tests (Supertest + real Postgres)
 apps/web/
   app/                          routes: /, /search, /title/[id], /watchlist (planned: /login, /register, /onboarding, /admin)
@@ -58,12 +58,14 @@ Nest exceptions → `{ statusCode, message, error }`. Validation errors 400; unk
 
 ## 6. Configuration
 
-| Variable              | App | Notes                               |
-| --------------------- | --- | ----------------------------------- |
-| `DATABASE_URL`        | api | Postgres connection                 |
-| `JWT_SECRET`          | api | Required, ≥32 chars                 |
-| `TMDB_API_KEY`        | api | v3 key or v4 token                  |
-| `TMDB_REGION`         | api | Default `IN`                        |
-| `SYNC_PAGES`          | api | Discover pages per list (default 5) |
-| `WEB_ORIGIN`          | api | CORS origin                         |
-| `NEXT_PUBLIC_API_URL` | web | API base URL                        |
+| Variable              | App | Notes                                         |
+| --------------------- | --- | --------------------------------------------- |
+| `DATABASE_URL`        | api | Postgres connection                           |
+| `JWT_SECRET`          | api | Required, ≥32 chars                           |
+| `TMDB_API_KEY`        | api | v3 key or v4 token                            |
+| `CATALOG_SOURCES`     | api | Comma list of `tmdb`, `tvmaze` (default both) |
+| `TVMAZE_LIMIT`        | api | Max TVMaze series per sync (default 300)      |
+| `TMDB_REGION`         | api | Default `IN`                                  |
+| `SYNC_PAGES`          | api | Discover pages per list (default 5)           |
+| `WEB_ORIGIN`          | api | CORS origin                                   |
+| `NEXT_PUBLIC_API_URL` | web | API base URL                                  |

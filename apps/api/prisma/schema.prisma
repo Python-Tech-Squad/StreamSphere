@@ -52,7 +52,8 @@ model UserPreference {
 
 model Provider {
   id           Int                @id @default(autoincrement())
-  tmdbId       Int                @unique
+  tmdbId       Int?               @unique
+  tvmazeId     Int?               @unique
   name         String
   logoUrl      String?
   priority     Int                @default(999)
@@ -72,7 +73,8 @@ model UserSubscription {
 
 model Title {
   id           Int             @id @default(autoincrement())
-  tmdbId       Int
+  tmdbId       Int?
+  tvmazeId     Int?            @unique
   type         TitleType
   name         String
   overview     String?
@@ -115,7 +117,8 @@ model TitleGenre {
 
 model Person {
   id         Int      @id @default(autoincrement())
-  tmdbId     Int      @unique
+  tmdbId     Int?     @unique
+  tvmazeId   Int?     @unique
   name       String
   profileUrl String?
   credits    Credit[]

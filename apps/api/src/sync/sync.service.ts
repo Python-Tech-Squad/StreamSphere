@@ -3,6 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { OfferType, TitleType } from '@prisma/client';
 import { PrismaService } from '../common/prisma.module';
 import { IMG, TmdbClient, pool } from './tmdb.client';
+import { TvmazeSync } from './tvmaze';
 
 const OFFER_MAP: Record<string, OfferType> = { flatrate: 'FLATRATE', free: 'FREE', ads: 'ADS', rent: 'RENT', buy: 'BUY' };
 const INDIAN_LANGS = ['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr'];
@@ -20,14 +21,70 @@ export class SyncService {
 
   @Cron('0 3 * * *')
   async nightly() {
-    if (process.env.TMDB_API_KEY) await this.run().catch(() => undefined);
+    await this.run().catch(() => undefined);
   }
 
+  /**
+   * Runs each source in CATALOG_SOURCES (default "tmdb,tvmaze"), each recorded as its own SyncLog row.
+   * TMDB is skipped with a warning when TMDB_API_KEY is not set; TVMaze needs no key.
+   */
   async run(pages = Number(process.env.SYNC_PAGES ?? 5)) {
     if (this.running) throw new Error('Sync already running');
     this.running = true;
-    const log = await this.prisma.syncLog.create({ data: { job: 'catalog', status: 'RUNNING' } });
     try {
+      const sources = (process.env.CATALOG_SOURCES ?? 'tmdb,tvmaze')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+      const results: Record<string, number> = {};
+      let ran = 0;
+      let failed = 0;
+      for (const src of sources) {
+        if (src === 'tmdb' && !process.env.TMDB_API_KEY) {
+          this.log.warn('TMDB_API_KEY is not set; skipping TMDB');
+          continue;
+        }
+        if (src !== 'tmdb' && src !== 'tvmaze') {
+          this.log.warn(`Unknown catalog source "${src}" ignored`);
+          continue;
+        }
+        ran++;
+        try {
+          results[src] = await this.logged(`catalog:${src}`, () =>
+            src === 'tmdb' ? this.runTmdb(pages) : new TvmazeSync(this.prisma, this.log).run(),
+          );
+        } catch {
+          failed++;
+        }
+      }
+      if (!ran) throw new Error('No catalog source available (set TMDB_API_KEY or include tvmaze in CATALOG_SOURCES)');
+      if (failed === ran) throw new Error('All catalog sources failed; see sync logs');
+      return results;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** Wraps one source run in a SyncLog row (RUNNING → SUCCESS/FAILED). */
+  private async logged(job: string, fn: () => Promise<number>) {
+    const log = await this.prisma.syncLog.create({ data: { job, status: 'RUNNING' } });
+    try {
+      const items = await fn();
+      await this.prisma.syncLog.update({ where: { id: log.id }, data: { status: 'SUCCESS', items, finishedAt: new Date() } });
+      this.log.log(`${job} finished: ${items} titles`);
+      return items;
+    } catch (e) {
+      await this.prisma.syncLog.update({
+        where: { id: log.id },
+        data: { status: 'FAILED', error: (e as Error).message, finishedAt: new Date() },
+      });
+      this.log.error(`${job}: ${(e as Error).message}`);
+      throw e;
+    }
+  }
+
+  private async runTmdb(pages: number) {
+    {
       const tmdb = new TmdbClient(process.env.TMDB_API_KEY ?? '');
       const region = process.env.TMDB_REGION ?? 'IN';
       await this.syncGenres(tmdb);
@@ -43,18 +100,7 @@ export class SyncService {
         }
         if (++done % 50 === 0) this.log.log(`${done}/${discovered.length}`);
       });
-      await this.prisma.syncLog.update({ where: { id: log.id }, data: { status: 'SUCCESS', items: done, finishedAt: new Date() } });
-      this.log.log(`Sync finished: ${done} titles`);
-      return { items: done };
-    } catch (e) {
-      await this.prisma.syncLog.update({
-        where: { id: log.id },
-        data: { status: 'FAILED', error: (e as Error).message, finishedAt: new Date() },
-      });
-      this.log.error((e as Error).message);
-      throw e;
-    } finally {
-      this.running = false;
+      return done;
     }
   }
 
@@ -78,6 +124,11 @@ export class SyncService {
         logoUrl: p.logo_path ? `${IMG}w92${p.logo_path}` : null,
         priority: p.display_priorities?.[region] ?? p.display_priority ?? 999,
       };
+      // Adopt a provider TVMaze created earlier under the same name instead of duplicating it.
+      if (!(await this.prisma.provider.findUnique({ where: { tmdbId: p.provider_id } }))) {
+        const twin = await this.prisma.provider.findFirst({ where: { tmdbId: null, name: { equals: data.name, mode: 'insensitive' } } });
+        if (twin) await this.prisma.provider.update({ where: { id: twin.id }, data: { tmdbId: p.provider_id } });
+      }
       await this.prisma.provider.upsert({ where: { tmdbId: p.provider_id }, update: data, create: { tmdbId: p.provider_id, ...data } });
     }
   }
@@ -124,6 +175,19 @@ export class SyncService {
       watchLink: wp?.link ?? null,
       detailsSynced: true,
     };
+    // Adopt a series TVMaze imported earlier (same name and premiere year) instead of duplicating it.
+    if (type === 'SERIES' && !(await this.prisma.title.findUnique({ where: { tmdbId_type: { tmdbId, type } } }))) {
+      const y = data.releaseDate?.getUTCFullYear();
+      const twin = await this.prisma.title.findFirst({
+        where: {
+          tmdbId: null,
+          type,
+          name: { equals: data.name, mode: 'insensitive' },
+          ...(y && { releaseDate: { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) } }),
+        },
+      });
+      if (twin) await this.prisma.title.update({ where: { id: twin.id }, data: { tmdbId } });
+    }
     const title = await this.prisma.title.upsert({
       where: { tmdbId_type: { tmdbId, type } },
       update: data,

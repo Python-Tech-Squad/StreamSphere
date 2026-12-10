@@ -10,7 +10,7 @@ Next.js 16 · NestJS 11 · PostgreSQL 16 · Prisma · TMDB API — see [ADRs](do
 
 ## Quick start
 
-Prerequisites: Node 22, Docker, a free [TMDB API key](https://www.themoviedb.org/settings/api).
+Prerequisites: Node 22 and Docker. A free [TMDB API key](https://www.themoviedb.org/settings/api) is optional: without it, the catalog is filled with streaming series from TVMaze.
 
 ```bash
 npm install
@@ -38,7 +38,7 @@ npm run dev:web                              # http://localhost:3000
 
 ## Attribution
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data by JustWatch.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data by JustWatch. TV data from [TVmaze](https://www.tvmaze.com) (CC BY-SA).
 
 ## License
 
