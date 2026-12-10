@@ -232,3 +232,6 @@ __marimo__/
 .streamlit/secrets.toml
 .claude/
 *.tsbuildinfo
+
+# Python template ignores lib/; the web app keeps source there
+!apps/web/lib/
