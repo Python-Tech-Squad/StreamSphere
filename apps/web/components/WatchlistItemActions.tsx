@@ -1,27 +1,51 @@
 'use client';
 import { useRouter } from 'next/navigation';
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '@/lib/client';
 
-export function WatchlistItemActions({ titleId, status }: { titleId: number; status: string }) {
+const STATUS = [
+  ['WANT', 'Want to watch'],
+  ['WATCHING', 'Watching'],
+  ['WATCHED', 'Watched'],
+];
+
+export function WatchlistItemActions({ titleId, status, name }: { titleId: number; status: string; name: string }) {
   const router = useRouter();
-  const act = async (init: RequestInit) => {
-    await apiFetch(`/watchlist/${titleId}`, init);
-    router.refresh();
+  const act = async (init: RequestInit, msg: string) => {
+    try {
+      await apiFetch(`/watchlist/${titleId}`, init);
+      toast.success(msg);
+      router.refresh();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
   return (
-    <div className="flex gap-2">
+    <div className="flex items-center gap-2">
       <select
         aria-label="Status"
         value={status}
-        className="input w-auto py-1 text-sm"
-        onChange={(e) => act({ method: 'PATCH', body: JSON.stringify({ status: e.target.value }) })}
+        className="chip cursor-pointer"
+        onChange={(e) =>
+          act(
+            { method: 'PATCH', body: JSON.stringify({ status: e.target.value }) },
+            `Moved ${name} to ${STATUS.find((s) => s[0] === e.target.value)?.[1]}`,
+          )
+        }
       >
-        <option value="WANT">Want to watch</option>
-        <option value="WATCHING">Watching</option>
-        <option value="WATCHED">Watched</option>
+        {STATUS.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
       </select>
-      <button className="btn-ghost px-3 py-1 text-sm" onClick={() => act({ method: 'DELETE' })} aria-label="Remove">
-        Remove
+      <button
+        className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-red-500/15 hover:text-red-400"
+        onClick={() => act({ method: 'DELETE' }, `Removed ${name}`)}
+        aria-label={`Remove ${name}`}
+      >
+        <Trash2 className="size-[18px]" />
       </button>
     </div>
   );

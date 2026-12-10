@@ -1,6 +1,9 @@
 import Link from 'next/link';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { apiGet, getMe } from '@/lib/api';
 import { Grid } from '@/components/TitleCard';
+import { Segmented } from '@/components/Segmented';
+import { EmptyState } from '@/components/EmptyState';
 import { LANGS, type Paged, type ProviderLite, type TitleCard } from '@/lib/types';
 
 type SP = Record<string, string | undefined>;
@@ -15,21 +18,36 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
     getMe(),
   ]);
   const page = Number(sp.page ?? 1);
-  const pageLink = (p: number) => {
+  const link = (patch: SP) => {
     const n = new URLSearchParams(qs);
-    n.set('page', String(p));
+    n.delete('page');
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) n.set(k, v);
+      else n.delete(k);
+    }
     return `/search?${n}`;
   };
+  const active = Object.entries(sp).filter(([k, v]) => v && !['q', 'page', 'sort', 'type'].includes(k));
+  const label = (k: string, v: string) =>
+    k === 'lang'
+      ? (LANGS[v] ?? v)
+      : k === 'genre'
+        ? (genres?.find((g) => String(g.id) === v)?.name ?? v)
+        : k === 'providers'
+          ? (providers?.find((p) => String(p.id) === v)?.name ?? v)
+          : k === 'mine'
+            ? 'My services'
+            : v;
 
   return (
-    <div className="gap-8 md:flex">
-      <form className="mb-6 space-y-4 md:w-56 md:shrink-0" aria-label="Filters">
-        <input name="q" defaultValue={sp.q} placeholder="Title…" className="input" />
-        {me && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="mine" value="true" defaultChecked={sp.mine === 'true'} /> Only my services
-          </label>
-        )}
+    <div className="shell pt-24">
+      <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{sp.q ? <>Results for “{sp.q}”</> : 'Browse'}</h1>
+
+      <form className="mt-6 flex flex-wrap items-center gap-3" aria-label="Filters">
+        {sp.q && <input type="hidden" name="q" value={sp.q} />}
+        {sp.type && <input type="hidden" name="type" value={sp.type} />}
+        {sp.sort && <input type="hidden" name="sort" value={sp.sort} />}
+        <SlidersHorizontal className="size-5 text-muted" aria-hidden />
         <Select
           name="providers"
           label="Platform"
@@ -38,51 +56,70 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         />
         <Select name="lang" label="Language" value={sp.lang} options={Object.entries(LANGS)} />
         <Select name="genre" label="Genre" value={sp.genre} options={(genres ?? []).map((g) => [String(g.id), g.name])} />
-        <Select
-          name="type"
-          label="Type"
-          value={sp.type}
-          options={[
-            ['MOVIE', 'Movies'],
-            ['SERIES', 'Series'],
+        {me && (
+          <label className="chip cursor-pointer has-[:checked]:chip-on">
+            <input type="checkbox" name="mine" value="true" defaultChecked={sp.mine === 'true'} className="accent-primary" /> My services
+          </label>
+        )}
+        <button className="btn-primary py-2">Apply</button>
+      </form>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          id="type"
+          items={[
+            { href: link({ type: undefined }), label: 'All', active: !sp.type },
+            { href: link({ type: 'MOVIE' }), label: 'Movies', active: sp.type === 'MOVIE' },
+            { href: link({ type: 'SERIES' }), label: 'Series', active: sp.type === 'SERIES' },
           ]}
         />
-        <Select
-          name="sort"
-          label="Sort"
-          value={sp.sort}
-          options={[
-            ['popular', 'Popular'],
-            ['rating', 'Top rated'],
-            ['newest', 'Newest'],
+        <Segmented
+          id="sort"
+          items={[
+            { href: link({ sort: undefined }), label: 'Popular', active: !sp.sort || sp.sort === 'popular' },
+            { href: link({ sort: 'rating' }), label: 'Top rated', active: sp.sort === 'rating' },
+            { href: link({ sort: 'newest' }), label: 'Newest', active: sp.sort === 'newest' },
           ]}
-          all="Popular"
         />
-        <div className="flex gap-2">
-          <button className="btn-primary flex-1">Apply</button>
-          <Link href="/search" className="btn-ghost">
-            Reset
+      </div>
+
+      {active.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {active.map(([k, v]) => (
+            <Link key={k} href={link({ [k]: undefined })} className="chip chip-on">
+              {label(k, v!)} <X className="size-3.5" />
+            </Link>
+          ))}
+          <Link href={sp.q ? `/search?q=${encodeURIComponent(sp.q)}` : '/search'} className="chip">
+            Clear all
           </Link>
         </div>
-      </form>
-      <section className="flex-1">
+      )}
+
+      <section className="mt-8">
         {!res ? (
-          <p className="text-muted">Search is unavailable right now.</p>
+          <EmptyState figure="plug" label="A plug that stops short of its socket">
+            Search is unavailable right now.
+          </EmptyState>
         ) : (
           <>
-            <p className="mb-4 text-sm text-muted">
-              {res.meta.total} results{sp.q && <> for “{sp.q}”</>}
-            </p>
-            {res.data.length ? <Grid items={res.data} /> : <p className="text-muted">Nothing matches. Try removing a filter.</p>}
-            <div className="mt-8 flex justify-center gap-3">
+            <p className="mb-5 text-sm font-bold text-muted">{res.meta.total.toLocaleString('en-IN')} titles</p>
+            {res.data.length ? (
+              <Grid items={res.data} />
+            ) : (
+              <EmptyState figure="loupe" label="A magnifying loupe over a blank sheet">
+                Nothing matches. Try removing a filter.
+              </EmptyState>
+            )}
+            <div className="mt-10 flex justify-center gap-3">
               {page > 1 && (
-                <Link className="btn-ghost" href={pageLink(page - 1)}>
-                  ← Prev
+                <Link className="btn-ghost" href={`${link({})}&page=${page - 1}`}>
+                  ← Previous
                 </Link>
               )}
               {page * res.meta.limit < res.meta.total && (
-                <Link className="btn-ghost" href={pageLink(page + 1)}>
-                  Next →
+                <Link className="btn-light" href={`${link({})}&page=${page + 1}`}>
+                  Next page →
                 </Link>
               )}
             </div>
@@ -93,30 +130,18 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   );
 }
 
-function Select({
-  name,
-  label,
-  value,
-  options,
-  all = 'All',
-}: {
-  name: string;
-  label: string;
-  value?: string;
-  options: string[][];
-  all?: string;
-}) {
+function Select({ name, label, value, options }: { name: string; label: string; value?: string; options: string[][] }) {
   return (
-    <label className="block text-sm">
-      <span className="mb-1 block text-muted">{label}</span>
-      <select name={name} defaultValue={value ?? ''} className="input">
-        <option value="">{all}</option>
+    <span className="relative inline-flex">
+      <select name={name} defaultValue={value ?? ''} aria-label={label} className="chip cursor-pointer appearance-none pr-9">
+        <option value="">{label}</option>
         {options.map(([v, l]) => (
           <option key={v} value={v}>
             {l}
           </option>
         ))}
       </select>
-    </label>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+    </span>
   );
 }

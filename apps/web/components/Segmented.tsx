@@ -1,0 +1,23 @@
+'use client';
+import Link from 'next/link';
+import { motion } from 'motion/react';
+
+/** iOS-style segmented control built from links, with a sliding thumb. */
+export function Segmented({ id, items }: { id: string; items: { href: string; label: string; active: boolean }[] }) {
+  return (
+    <div className="inline-flex rounded-full border border-line bg-surface-2 p-1">
+      {items.map((it) => (
+        <Link key={it.href} href={it.href} scroll={false} className="relative rounded-full px-4 py-1.5 text-sm font-bold">
+          {it.active && (
+            <motion.span
+              layoutId={`seg-${id}`}
+              className="absolute inset-0 rounded-full bg-white shadow"
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            />
+          )}
+          <span className={`relative transition-colors ${it.active ? 'text-black' : 'text-muted hover:text-white'}`}>{it.label}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}

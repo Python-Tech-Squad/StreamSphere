@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { apiGet } from '@/lib/api';
 import { ProviderLogo } from '@/components/TitleCard';
+import { Segmented } from '@/components/Segmented';
+import { EmptyState } from '@/components/EmptyState';
 import { WatchlistItemActions } from '@/components/WatchlistItemActions';
 import type { ProviderLite } from '@/lib/types';
 
@@ -20,61 +22,57 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
   const items = await apiGet<Item[]>(`/watchlist?status=${status}`);
   if (!items) redirect('/login?next=/watchlist');
   return (
-    <>
-      <h1 className="mb-4 text-2xl font-bold">Your watchlist</h1>
-      <div className="mb-6 flex gap-2">
-        {TABS.map(([v, l]) => (
-          <Link key={v} href={`/watchlist?status=${v}`} className={`chip ${status === v ? 'chip-on' : ''}`}>
-            {l}
-          </Link>
-        ))}
+    <div className="shell pt-24">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">Your watchlist</h1>
+        <Segmented id="wl" items={TABS.map(([v, l]) => ({ href: `/watchlist?status=${v}`, label: l, active: status === v }))} />
       </div>
-      {!items.length && (
-        <p className="text-muted">
-          Nothing here yet.{' '}
-          <Link href="/search" className="underline">
-            Find something to watch →
-          </Link>
-        </p>
-      )}
-      <ul className="space-y-3">
-        {items.map(({ title: t, status }) => {
-          const owned = t.providers.filter((p) => p.owned);
-          return (
-            <li key={t.id} className="flex items-center gap-4 rounded-lg bg-surface p-3">
-              <Link href={`/title/${t.id}`} className="w-14 shrink-0">
-                {t.posterUrl ? <img src={t.posterUrl} alt="" className="rounded" /> : <div className="aspect-[2/3] rounded bg-surface-2" />}
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Link href={`/title/${t.id}`} className="font-medium hover:text-primary">
-                  {t.name}
-                </Link>
-                <span className="ml-2 text-sm text-muted">{t.year}</span>
-                <div className="mt-1 flex items-center gap-1 text-xs text-muted">
-                  {owned.length ? (
-                    <>
-                      {owned.map((p) => (
-                        <ProviderLogo key={p.id} p={p} size={18} />
-                      ))}{' '}
-                      <span className="text-ok">on your services</span>
-                    </>
-                  ) : t.providers.length ? (
-                    <>
-                      {t.providers.slice(0, 4).map((p) => (
-                        <ProviderLogo key={p.id} p={p} size={18} />
-                      ))}{' '}
-                      not on your services
-                    </>
-                  ) : (
-                    'Not streaming right now'
-                  )}
-                </div>
-              </div>
-              <WatchlistItemActions titleId={t.id} status={status} />
-            </li>
-          );
-        })}
-      </ul>
-    </>
+
+      <div className="mt-8">
+        {!items.length ? (
+          <EmptyState figure="basket" label="An empty shopping basket">
+            Nothing here yet.{' '}
+            <Link href="/search" className="text-primary">
+              Find something to watch →
+            </Link>
+          </EmptyState>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {items.map(({ title: t, status }) => {
+              const owned = t.providers.filter((p) => p.owned);
+              const shown = owned.length ? owned : t.providers.slice(0, 4);
+              return (
+                <li
+                  key={t.id}
+                  className="flex items-center gap-4 rounded-[1.5rem] border border-line bg-surface p-3 transition hover:border-white/20"
+                >
+                  <Link href={`/title/${t.id}`} className="w-16 shrink-0 overflow-hidden rounded-xl">
+                    {t.posterUrl ? (
+                      <img src={t.posterUrl} alt="" className="aspect-[2/3] w-full object-cover" />
+                    ) : (
+                      <div className="aspect-[2/3] bg-surface-2" />
+                    )}
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/title/${t.id}`} className="block truncate text-lg font-extrabold tracking-tight hover:text-primary">
+                      {t.name}
+                    </Link>
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold">
+                      {shown.map((p) => (
+                        <ProviderLogo key={p.id} p={p} size={20} />
+                      ))}
+                      <span className={owned.length ? 'text-ok' : 'text-muted'}>
+                        {owned.length ? 'On your services' : t.providers.length ? 'Not on your services' : 'Not streaming right now'}
+                      </span>
+                    </div>
+                  </div>
+                  <WatchlistItemActions titleId={t.id} status={status} name={t.name} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

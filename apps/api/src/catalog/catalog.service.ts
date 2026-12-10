@@ -34,6 +34,8 @@ export function toCard(t: CardRow) {
     type: t.type,
     language: t.language,
     year: t.releaseDate?.getUTCFullYear() ?? null,
+    backdropUrl: t.backdropUrl,
+    overview: t.overview,
     rating: t.rating,
     posterUrl: t.posterUrl,
     providers: [...seen.values()],

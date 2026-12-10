@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { ExternalLink, Play } from 'lucide-react';
 import { apiGet } from '@/lib/api';
-import { Row, ProviderLogo } from '@/components/TitleCard';
+import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
 import { WatchlistButton } from '@/components/WatchlistButton';
+import { ParallaxBackdrop } from '@/components/Parallax';
 import { LANGS, OFFER_LABEL, type TitleCard } from '@/lib/types';
 
 interface Detail {
@@ -32,104 +34,132 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return { title: t ? `${t.name} — where to watch | StreamSphere` : 'Not found' };
 }
 
+const runtime = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
+
 export default async function TitlePage({ params }: P) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const t = await apiGet<Detail>(`/titles/${id}`);
   if (!t) notFound();
-  const year = t.releaseDate?.slice(0, 4);
   const groups = ['FLATRATE', 'FREE', 'ADS', 'RENT', 'BUY']
     .map((o) => [o, t.availability.filter((a) => a.offerType === o)] as const)
     .filter(([, a]) => a.length);
-  const directors = t.cast.filter((c) => c.role !== 'CAST');
+  const crew = t.cast.filter((c) => c.role !== 'CAST');
   const cast = t.cast.filter((c) => c.role === 'CAST');
+  const meta = [
+    t.releaseDate?.slice(0, 4),
+    t.runtime && runtime(t.runtime),
+    LANGS[t.language] ?? t.language.toUpperCase(),
+    t.type === 'SERIES' ? 'Series' : 'Film',
+  ].filter(Boolean);
 
   return (
     <article>
-      <div className="relative -mx-4 -mt-6 mb-8 overflow-hidden px-4 pb-6 pt-24 sm:pt-40">
-        {t.backdropUrl && <img src={t.backdropUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-bg to-transparent" />
-        <div className="relative flex gap-6">
-          {t.posterUrl && <img src={t.posterUrl} alt={t.name} className="hidden w-44 rounded-lg shadow-xl sm:block" />}
-          <div className="self-end">
-            <h1 className="text-3xl font-bold sm:text-4xl">{t.name}</h1>
-            <p className="mt-2 text-muted">
-              {[
-                year,
-                t.runtime && `${t.runtime} min`,
-                LANGS[t.language] ?? t.language.toUpperCase(),
-                t.type === 'SERIES' ? 'Series' : 'Movie',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              {t.rating != null && ` · ⭐ ${t.rating.toFixed(1)}`}
-            </p>
-            <p className="mt-1 text-sm text-muted">{t.genres.map((g) => g.name).join(', ')}</p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <WatchlistButton titleId={t.id} initial={t.inWatchlist} />
+      <section className="relative min-h-[82svh] overflow-hidden">
+        <ParallaxBackdrop src={t.backdropUrl} />
+        <div className="shell relative flex min-h-[82svh] flex-col justify-end gap-8 pb-12 pt-28 md:flex-row md:items-end">
+          {t.posterUrl && (
+            <img
+              src={t.posterUrl}
+              alt={t.name}
+              className="hidden w-60 shrink-0 rounded-[1.5rem] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10 md:block lg:w-72"
+            />
+          )}
+          <div className="max-w-3xl">
+            <div className="flex flex-wrap gap-2">
+              {t.genres.map((g) => (
+                <span
+                  key={g.id}
+                  className="rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-wider backdrop-blur"
+                >
+                  {g.name}
+                </span>
+              ))}
+            </div>
+            <h1 className="mt-4 text-5xl font-extrabold leading-[0.95] tracking-[-0.035em] sm:text-6xl lg:text-7xl">{t.name}</h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-bold text-white/80">
+              <Rating value={t.rating} className="text-lg" />
+              {meta.map((m) => (
+                <span key={String(m)} className="before:mr-3 before:text-white/30 before:content-['•'] first:before:hidden">
+                  {m}
+                </span>
+              ))}
+            </div>
+            {t.overview && <p className="mt-5 max-w-2xl text-lg font-medium leading-relaxed text-white/85">{t.overview}</p>}
+            {crew.length > 0 && (
+              <p className="mt-3 text-sm font-semibold text-muted">
+                {crew.map((d) => `${d.name} · ${d.role === 'DIRECTOR' ? 'Director' : 'Creator'}`).join('   ')}
+              </p>
+            )}
+            <div className="mt-7 flex flex-wrap gap-3">
+              {t.watchLink && (
+                <a href={t.watchLink} target="_blank" rel="noopener noreferrer" className="btn-primary px-6 py-3 text-base">
+                  <Play className="size-5 fill-current" /> Watch now
+                </a>
+              )}
+              <WatchlistButton titleId={t.id} name={t.name} initial={t.inWatchlist} />
               {t.trailerUrl && (
-                <a href={t.trailerUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                  ▶ Trailer
+                <a href={t.trailerUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost px-6 py-3 text-base">
+                  Trailer <ExternalLink className="size-4" />
                 </a>
               )}
             </div>
           </div>
         </div>
-      </div>
-
-      <section className="mb-10 rounded-xl bg-surface p-5">
-        <h2 className="mb-4 text-lg font-semibold">Where to watch</h2>
-        {groups.length ? (
-          groups.map(([offer, list]) => (
-            <div key={offer} className="mb-3 flex flex-wrap items-center gap-3">
-              <span className="w-24 text-sm text-muted">{OFFER_LABEL[offer]}</span>
-              {list.map((a) => (
-                <a
-                  key={a.provider.id}
-                  href={t.watchLink ?? '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`chip hover:border-primary ${a.owned ? 'chip-on' : ''}`}
-                >
-                  <ProviderLogo p={a.provider} /> {a.provider.name}
-                  {a.owned && <span className="text-xs text-ok">✓ you have</span>}
-                </a>
-              ))}
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-muted">Not currently available to stream in India.</p>
-        )}
-        {t.watchLink && (
-          <a href={t.watchLink} target="_blank" rel="noopener noreferrer" className="btn-primary mt-3">
-            Watch now →
-          </a>
-        )}
       </section>
 
-      {t.overview && (
-        <section className="mb-10 max-w-3xl">
-          <h2 className="mb-2 text-lg font-semibold">Overview</h2>
-          <p className="text-muted">{t.overview}</p>
-        </section>
-      )}
-
-      {(cast.length > 0 || directors.length > 0) && (
-        <section className="mb-10">
-          <h2 className="mb-3 text-lg font-semibold">Cast & crew</h2>
-          {directors.length > 0 && (
-            <p className="mb-3 text-sm text-muted">
-              {directors.map((d) => `${d.name} (${d.role === 'DIRECTOR' ? 'Director' : 'Creator'})`).join(', ')}
-            </p>
-          )}
-          <div className="no-scrollbar flex gap-4 overflow-x-auto">
-            {cast.map((c) => (
-              <div key={c.id} className="w-24 shrink-0 text-center">
-                <div className="mx-auto h-20 w-20 overflow-hidden rounded-full bg-surface-2">
-                  {c.profileUrl && <img src={c.profileUrl} alt={c.name} loading="lazy" className="h-full w-full object-cover" />}
+      <section className="shell -mt-2 mb-14">
+        <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7">
+          <h2 className="text-2xl font-extrabold tracking-tight">Where to watch</h2>
+          {groups.length ? (
+            <div className="mt-5 grid gap-5 lg:grid-cols-2">
+              {groups.map(([offer, list]) => (
+                <div key={offer}>
+                  <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.16em] text-muted">{OFFER_LABEL[offer]}</p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {list.map((a) => (
+                      <a
+                        key={a.provider.id}
+                        href={t.watchLink ?? '#'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group flex items-center gap-3 rounded-2xl border py-2 pl-2 pr-4 font-bold transition-all duration-300 hover:-translate-y-0.5 ${
+                          a.owned ? 'border-ok/50 bg-ok/10' : 'border-line bg-surface-2 hover:border-white/25'
+                        }`}
+                      >
+                        <ProviderLogo p={a.provider} size={36} />
+                        <span>
+                          <span className="block text-sm leading-tight">{a.provider.name}</span>
+                          {a.owned && <span className="block text-xs text-ok">Included in your plan</span>}
+                        </span>
+                        <ExternalLink className="size-4 text-muted transition group-hover:text-white" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-2 truncate text-xs font-medium">{c.name}</p>
-                <p className="truncate text-xs text-muted">{c.character}</p>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 font-semibold text-muted">Not currently available to stream in India.</p>
+          )}
+        </div>
+      </section>
+
+      {cast.length > 0 && (
+        <section className="shell mb-14">
+          <h2 className="mb-5 text-2xl font-extrabold tracking-tight sm:text-[28px]">Cast</h2>
+          <div className="no-scrollbar -mx-4 flex snap-x gap-5 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+            {cast.map((c) => (
+              <div key={c.id} className="group w-28 shrink-0 snap-start text-center">
+                <div className="mx-auto size-24 overflow-hidden rounded-full bg-surface-2 ring-1 ring-white/10 transition-transform duration-300 group-hover:scale-105">
+                  {c.profileUrl ? (
+                    <img src={c.profileUrl} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="grid h-full place-items-center text-2xl font-extrabold text-muted">{c.name[0]}</span>
+                  )}
+                </div>
+                <p className="mt-3 truncate text-sm font-extrabold">{c.name}</p>
+                <p className="truncate text-xs font-semibold text-muted">{c.character}</p>
               </div>
             ))}
           </div>
