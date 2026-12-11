@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { ExternalLink, Play } from 'lucide-react';
+import { BadgeCheck, ExternalLink, Play, UserRound } from 'lucide-react';
 import { apiGet } from '@/lib/api';
 import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
 import { WatchlistButton } from '@/components/WatchlistButton';
@@ -9,6 +9,8 @@ import { LANGS, OFFER_LABEL, type TitleCard } from '@/lib/types';
 
 interface Detail {
   id: number;
+  tmdbId: number | null;
+  tvmazeId: number | null;
   name: string;
   type: string;
   overview: string | null;
@@ -41,9 +43,6 @@ export default async function TitlePage({ params }: P) {
   if (!/^\d+$/.test(id)) notFound();
   const t = await apiGet<Detail>(`/titles/${id}`);
   if (!t) notFound();
-  const groups = ['FLATRATE', 'FREE', 'ADS', 'RENT', 'BUY']
-    .map((o) => [o, t.availability.filter((a) => a.offerType === o)] as const)
-    .filter(([, a]) => a.length);
   const crew = t.cast.filter((c) => c.role !== 'CAST');
   const cast = t.cast.filter((c) => c.role === 'CAST');
   const meta = [
@@ -52,6 +51,26 @@ export default async function TitlePage({ params }: P) {
     LANGS[t.language] ?? t.language.toUpperCase(),
     t.type === 'SERIES' ? 'Series' : 'Film',
   ].filter(Boolean);
+
+  const fullDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const isSeries = t.type === 'SERIES';
+  const facts = [
+    t.releaseDate && [isSeries ? 'First episode' : 'Release date', fullDate.format(new Date(t.releaseDate))],
+    t.runtime && [isSeries ? 'Episode length' : 'Runtime', runtime(t.runtime)],
+    ['Language', LANGS[t.language] ?? t.language.toUpperCase()],
+    t.genres.length && ['Genres', t.genres.map((g) => g.name).join(', ')],
+    ['Type', isSeries ? 'Series' : 'Movie'],
+  ].filter(Boolean) as [string, string][];
+  // Ratings come from whichever source supplied this title's data.
+  const ratingSource = t.tmdbId
+    ? {
+        name: 'TMDB',
+        logo: 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.themoviedb.org&size=128',
+      }
+    : {
+        name: 'TVmaze',
+        logo: 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.tvmaze.com&size=128',
+      };
 
   return (
     <article>
@@ -108,40 +127,89 @@ export default async function TitlePage({ params }: P) {
         </div>
       </section>
 
-      <section className="shell -mt-2 mb-14">
-        <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7">
-          <h2 className="text-2xl font-extrabold tracking-tight">Where to watch</h2>
-          {groups.length ? (
-            <div className="mt-5 grid gap-5 lg:grid-cols-2">
-              {groups.map(([offer, list]) => (
-                <div key={offer}>
-                  <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.16em] text-muted">{OFFER_LABEL[offer]}</p>
-                  <div className="flex flex-wrap gap-2.5">
-                    {list.map((a) => (
+      <section className="shell -mt-2 mb-14 grid gap-4 lg:grid-cols-3">
+        {/* Where to watch */}
+        <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7 lg:col-span-2">
+          <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Where to watch</h2>
+          {t.availability.length ? (
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              {t.availability.map((a) => {
+                const body = (
+                  <>
+                    <ProviderLogo p={a.provider} size={52} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-extrabold leading-tight">{a.provider.name}</span>
+                      <span className="mt-0.5 block text-sm font-semibold text-muted">{OFFER_LABEL[a.offerType] ?? a.offerType}</span>
+                      {a.owned && (
+                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-primary-text">
+                          <BadgeCheck className="size-3.5" aria-hidden /> Included in your plan
+                        </span>
+                      )}
+                    </span>
+                  </>
+                );
+                const cls = `group flex items-center gap-4 rounded-2xl border p-3 transition-all duration-300 ${
+                  a.owned ? 'border-primary/40 bg-primary/[0.07]' : 'border-line bg-surface-2'
+                }`;
+                return (
+                  <li key={`${a.provider.id}-${a.offerType}`}>
+                    {t.watchLink ? (
                       <a
-                        key={a.provider.id}
-                        href={t.watchLink ?? '#'}
+                        href={t.watchLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`group flex items-center gap-3 rounded-2xl border py-2 pl-2 pr-4 font-bold transition-all duration-300 hover:-translate-y-0.5 ${
-                          a.owned ? 'border-ok/50 bg-ok/10' : 'border-line bg-surface-2 hover:border-white/25'
-                        }`}
+                        className={`${cls} hover:-translate-y-0.5 hover:border-white/25`}
                       >
-                        <ProviderLogo p={a.provider} size={36} />
-                        <span>
-                          <span className="block text-sm leading-tight">{a.provider.name}</span>
-                          {a.owned && <span className="block text-xs text-ok">Included in your plan</span>}
-                        </span>
-                        <ExternalLink className="size-4 text-muted transition group-hover:text-white" />
+                        {body}
+                        <ExternalLink className="size-4 shrink-0 text-muted transition group-hover:text-white" aria-hidden />
                       </a>
-                    ))}
-                  </div>
+                    ) : (
+                      <div className={cls}>{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 font-medium text-muted">Not streaming in India right now. Add it to your watchlist and check back later.</p>
+          )}
+        </div>
+
+        <div className="grid gap-4">
+          {/* Ratings */}
+          <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7">
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Ratings</h2>
+            {t.rating != null ? (
+              <div className="mt-4 flex items-center gap-4">
+                <ProviderLogo p={{ name: ratingSource.name, logoUrl: ratingSource.logo }} size={44} />
+                <div>
+                  <p className="text-3xl font-extrabold tabular-nums tracking-tight">
+                    {t.rating.toFixed(1)}
+                    <span className="text-lg text-muted">/10</span>
+                  </p>
+                  <p className="text-sm font-bold text-muted">{ratingSource.name} users</p>
+                </div>
+                <div className="ml-auto hidden h-2 w-24 overflow-hidden rounded-full bg-surface-3 sm:block" aria-hidden>
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, t.rating * 10)}%` }} />
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 font-medium text-muted">No ratings yet.</p>
+            )}
+          </div>
+
+          {/* Details */}
+          <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7">
+            <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Details</h2>
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+              {facts.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="font-semibold text-muted">{k}</dt>
+                  <dd className="font-bold">{v}</dd>
                 </div>
               ))}
-            </div>
-          ) : (
-            <p className="mt-3 font-semibold text-muted">Not currently available to stream in India.</p>
-          )}
+            </dl>
+          </div>
         </div>
       </section>
 
@@ -155,7 +223,9 @@ export default async function TitlePage({ params }: P) {
                   {c.profileUrl ? (
                     <img src={c.profileUrl} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="grid h-full place-items-center text-2xl font-extrabold text-muted">{c.name[0]}</span>
+                    <span className="grid h-full place-items-center text-muted">
+                      <UserRound className="size-10" aria-hidden />
+                    </span>
                   )}
                 </div>
                 <p className="mt-3 truncate text-sm font-extrabold">{c.name}</p>

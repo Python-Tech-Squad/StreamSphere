@@ -36,7 +36,7 @@ export function ProviderMarquee({ providers }: { providers: ProviderLite[] }) {
   );
 }
 
-const LANG_TINT = ['#2997ff', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#64d2ff', '#ffd60a', '#ac8e68'];
+const LANG_TINT = ['#7fff00', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#64d2ff', '#ffd60a', '#ac8e68'];
 
 /** Big tappable language tiles. */
 export function LanguageTiles() {
@@ -111,7 +111,7 @@ export function FeatureBento() {
           <Fig theme="dark" intensity={0.7} className="mx-auto h-44 w-44" label={title} />
           <h3 className="mt-2 text-xl font-extrabold tracking-tight">{title}</h3>
           <p className="mt-2 flex-1 font-medium leading-relaxed text-muted">{body}</p>
-          <Link href={href} className="mt-5 inline-flex items-center gap-1 text-sm font-extrabold text-primary">
+          <Link href={href} className="mt-5 inline-flex items-center gap-1 text-sm font-extrabold text-primary-text">
             {cta} <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </motion.div>

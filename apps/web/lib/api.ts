@@ -21,4 +21,16 @@ export async function apiGet<T>(path: string): Promise<T | null> {
   }
 }
 
+/** Like apiGet, but tells "not signed in" apart from "API unavailable". */
+export async function apiGetStatus<T>(path: string): Promise<{ data: T | null; status: number }> {
+  const token = (await cookies()).get('ss_token')?.value;
+  try {
+    const res = await fetch(`${API}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: 'no-store' });
+    return { data: res.ok ? await res.json() : null, status: res.status };
+  } catch (e) {
+    console.error('apiGetStatus failed', path, e);
+    return { data: null, status: 0 };
+  }
+}
+
 export const getMe = () => apiGet<Me>('/me');

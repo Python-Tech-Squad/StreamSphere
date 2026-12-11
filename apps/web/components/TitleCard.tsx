@@ -1,22 +1,38 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRef } from 'react';
 import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Star, Tv } from 'lucide-react';
+import { providerLogoUrl } from '@/lib/providerLogos';
 import type { TitleCard as T } from '@/lib/types';
 
 const SPRING = { stiffness: 260, damping: 22, mass: 0.6 };
 
+/** A streaming service's real logo (catalog logo or official app icon); a neutral TV icon if none is known. */
 export function ProviderLogo({ p, size = 20 }: { p: { name: string; logoUrl: string | null }; size?: number }) {
-  return p.logoUrl ? (
-    <img src={p.logoUrl} alt={p.name} title={p.name} width={size} height={size} className="rounded-md ring-1 ring-white/10" />
+  const src = providerLogoUrl(p);
+  const radius = Math.max(4, Math.round(size * 0.24));
+  return src ? (
+    <Image
+      src={src}
+      alt={p.name}
+      title={p.name}
+      width={size}
+      height={size}
+      sizes={`${size * 2}px`}
+      className="shrink-0 bg-white object-cover ring-1 ring-white/10"
+      style={{ width: size, height: size, borderRadius: radius }}
+    />
   ) : (
     <span
       title={p.name}
-      className="grid place-items-center rounded-md bg-surface-3 text-[10px] font-bold"
-      style={{ width: size, height: size }}
+      role="img"
+      aria-label={p.name}
+      className="grid shrink-0 place-items-center bg-surface-3 text-muted ring-1 ring-white/10"
+      style={{ width: size, height: size, borderRadius: radius }}
     >
-      {p.name[0]}
+      <Tv style={{ width: size * 0.55, height: size * 0.55 }} aria-hidden />
     </span>
   );
 }
@@ -43,6 +59,7 @@ export function TitleCard({ t, priority = false }: { t: T; priority?: boolean })
   const glare = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgba(255,255,255,0.22), transparent 55%)`;
 
   const move = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return; // no tilt work on touch scrolling
     const r = ref.current!.getBoundingClientRect();
     px.set((e.clientX - r.left) / r.width);
     py.set((e.clientY - r.top) / r.height);
@@ -66,6 +83,9 @@ export function TitleCard({ t, priority = false }: { t: T; priority?: boolean })
               src={t.posterUrl}
               alt={t.name}
               loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
+              width={210}
+              height={315}
               className="h-full w-full object-cover"
               draggable={false}
             />
@@ -110,7 +130,7 @@ function RowHeader({ title, href, eyebrow }: { title: string; href?: string; eye
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
       <div>
-        {eyebrow && <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary">{eyebrow}</p>}
+        {eyebrow && <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.18em] text-primary-text">{eyebrow}</p>}
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-[28px]">{title}</h2>
       </div>
       {href && (

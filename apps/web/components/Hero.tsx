@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import Image from 'next/image';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Info, Play } from 'lucide-react';
 import type { TitleCard } from '@/lib/types';
@@ -34,7 +35,7 @@ export function Hero({ items }: { items: TitleCard[] }) {
 
   return (
     <section
-      className="relative h-[78svh] min-h-[540px] w-full overflow-hidden"
+      className="relative flex min-h-[max(78svh,560px)] w-full flex-col overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onKeyDown={(e) => {
@@ -48,7 +49,7 @@ export function Hero({ items }: { items: TitleCard[] }) {
         <motion.div
           key={t.id}
           custom={dir}
-          className="absolute inset-0"
+          className="absolute inset-0 will-change-transform"
           initial={{ opacity: 0, scale: 1.08 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0 }}
@@ -58,14 +59,23 @@ export function Hero({ items }: { items: TitleCard[] }) {
           dragElastic={0.12}
           onDragEnd={(_, info) => Math.abs(info.offset.x) > 80 && go(info.offset.x < 0 ? 1 : -1)}
         >
-          <img src={t.backdropUrl!} alt="" className="h-full w-full object-cover" draggable={false} />
+          <Image
+            src={t.backdropUrl!}
+            alt=""
+            fill
+            priority={i === 0}
+            sizes="100vw"
+            quality={70}
+            className="object-cover"
+            draggable={false}
+          />
         </motion.div>
       </AnimatePresence>
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/30" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/15 to-transparent" />
 
-      <div className="shell relative flex h-full flex-col justify-end pb-16 sm:pb-20">
+      <div className="shell relative flex flex-1 flex-col justify-end pt-28 pb-16 sm:pb-20">
         <AnimatePresence mode="wait">
           <motion.div
             key={t.id}

@@ -34,3 +34,18 @@ export function initAnalytics(): Promise<Analytics | null> {
   })();
   return analytics;
 }
+
+/** Opens the Google sign-in popup via Firebase Auth and returns a Firebase ID token for the API to verify. */
+export async function googleIdToken(): Promise<string> {
+  const app = getFirebaseApp();
+  if (!app) throw new Error('Google sign-in is not configured');
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut } = await import('firebase/auth');
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  const token = await cred.user.getIdToken();
+  // StreamSphere keeps its own session; the Firebase session is only needed to obtain this token.
+  await signOut(auth).catch(() => undefined);
+  return token;
+}

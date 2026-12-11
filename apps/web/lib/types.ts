@@ -26,6 +26,9 @@ export interface Me {
   email: string;
   name: string | null;
   role: 'USER' | 'ADMIN';
+  createdAt: string;
+  avatarUrl: string | null;
+  signIn: { google: boolean; password: boolean };
   preference: { languages: string[]; genreIds: number[] } | null;
   subscriptions: ProviderLite[];
 }
@@ -43,4 +46,10 @@ export const LANGS: Record<string, string> = {
   ja: 'Japanese',
   es: 'Spanish',
 };
-export const OFFER_LABEL: Record<string, string> = { FLATRATE: 'Stream', FREE: 'Free', ADS: 'Free with ads', RENT: 'Rent', BUY: 'Buy' };
+export const OFFER_LABEL: Record<string, string> = {
+  FLATRATE: 'Subscription',
+  FREE: 'Free',
+  ADS: 'Free with ads',
+  RENT: 'Rent',
+  BUY: 'Buy',
+};

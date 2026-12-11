@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
-import { Bookmark, Search, Settings2, ShieldCheck, LogOut } from 'lucide-react';
+import { Bookmark, Search } from 'lucide-react';
+import { ProfileMenu } from './ProfileMenu';
 import { setToken } from '@/lib/client';
 
 const NAV = [
@@ -12,7 +13,7 @@ const NAV = [
   { href: '/watchlist', label: 'Watchlist', auth: true },
 ];
 
-export function HeaderBar({ user }: { user: { name: string; isAdmin: boolean } | null }) {
+export function HeaderBar({ user }: { user: { name: string; email: string; avatarUrl: string | null; isAdmin: boolean } | null }) {
   const path = usePathname();
   const router = useRouter();
   const { scrollY } = useScroll();
@@ -34,11 +35,11 @@ export function HeaderBar({ user }: { user: { name: string; isAdmin: boolean } |
         borderColor: solid ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0)',
       }}
       transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
-      style={{ borderBottomWidth: 1, backdropFilter: solid ? 'saturate(180%) blur(20px)' : 'none' }}
+      style={{ borderBottomWidth: 1, backdropFilter: solid ? 'saturate(160%) blur(14px)' : 'none' }}
     >
       <div className="shell flex h-16 items-center gap-3 sm:gap-6">
         <Link href="/" className="shrink-0 text-xl font-extrabold tracking-tight">
-          Stream<span className="text-primary">Sphere</span>
+          Stream<span className="text-primary-text">Sphere</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
@@ -89,22 +90,7 @@ export function HeaderBar({ user }: { user: { name: string; isAdmin: boolean } |
             <IconLink href="/watchlist" label="Watchlist" className="md:hidden">
               <Bookmark className="size-[18px]" />
             </IconLink>
-            <IconLink href="/onboarding" label="My services">
-              <Settings2 className="size-[18px]" />
-            </IconLink>
-            {user.isAdmin && (
-              <IconLink href="/admin" label="Admin">
-                <ShieldCheck className="size-[18px]" />
-              </IconLink>
-            )}
-            <button
-              onClick={logout}
-              aria-label="Log out"
-              title="Log out"
-              className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-white/10 hover:text-white"
-            >
-              <LogOut className="size-[18px]" />
-            </button>
+            <ProfileMenu user={user} onLogout={logout} />
           </div>
         ) : (
           <div className="flex shrink-0 items-center gap-2">

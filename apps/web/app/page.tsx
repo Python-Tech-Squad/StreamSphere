@@ -39,7 +39,7 @@ export default async function Home() {
               href="/onboarding"
               className="group flex items-center gap-4 rounded-[1.5rem] border border-primary/30 bg-gradient-to-r from-primary/20 to-transparent p-5 transition hover:border-primary/60"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-white">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-on-primary">
                 <Sparkles className="size-5" />
               </span>
               <span className="flex-1">

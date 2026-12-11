@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { apiGet } from '@/lib/api';
+import { apiGetStatus } from '@/lib/api';
 import { ProviderLogo } from '@/components/TitleCard';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
@@ -18,9 +18,19 @@ const TABS = [
 ];
 
 export default async function Watchlist({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const status = (await searchParams).status ?? 'WANT';
-  const items = await apiGet<Item[]>(`/watchlist?status=${status}`);
-  if (!items) redirect('/login?next=/watchlist');
+  const raw = (await searchParams).status;
+  const status = TABS.some(([v]) => v === raw) ? raw! : 'WANT';
+  const { data: items, status: code } = await apiGetStatus<Item[]>(`/watchlist?status=${status}`);
+  if (code === 401) redirect('/login?next=/watchlist');
+  if (!items) {
+    return (
+      <div className="shell pt-24">
+        <EmptyState figure="plug" label="A plug that stops short of its socket">
+          Couldn&apos;t load your watchlist. Please try again in a moment.
+        </EmptyState>
+      </div>
+    );
+  }
   return (
     <div className="shell pt-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -32,7 +42,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
         {!items.length ? (
           <EmptyState figure="basket" label="An empty shopping basket">
             Nothing here yet.{' '}
-            <Link href="/search" className="text-primary">
+            <Link href="/search" className="text-primary-text">
               Find something to watch →
             </Link>
           </EmptyState>
@@ -54,7 +64,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
                     )}
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <Link href={`/title/${t.id}`} className="block truncate text-lg font-extrabold tracking-tight hover:text-primary">
+                    <Link href={`/title/${t.id}`} className="block truncate text-lg font-extrabold tracking-tight hover:text-primary-text">
                       {t.name}
                     </Link>
                     <div className="mt-1.5 flex items-center gap-1.5 text-xs font-bold">
