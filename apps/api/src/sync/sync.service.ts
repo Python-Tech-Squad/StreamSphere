@@ -6,6 +6,8 @@ import { IMG, TmdbClient, pool } from './tmdb.client';
 import { TvmazeSync } from './tvmaze';
 
 const OFFER_MAP: Record<string, OfferType> = { flatrate: 'FLATRATE', free: 'FREE', ads: 'ADS', rent: 'RENT', buy: 'BUY' };
+/** Max search-triggered upstream imports per minute (each is ~10-16 upstream calls). */
+const LIVE_IMPORTS_PER_MIN = 20;
 const INDIAN_LANGS = ['hi', 'ta', 'te', 'ml', 'kn', 'bn', 'mr'];
 
 @Injectable()
@@ -104,6 +106,72 @@ export class SyncService {
     }
   }
 
+  private liveCache = new Map<string, number>();
+  private tmdbReady: Promise<void> | null = null;
+  private liveInFlight = new Set<string>();
+  private budget = { since: 0, used: 0 };
+
+  /**
+   * Search-time import: fetches the best matches for `q` from TMDB (movies + series, when a key is set)
+   * and TVMaze (series), so a search can find titles the nightly sync never imported.
+   * Each query is fetched at most once per hour; failures never break the search itself.
+   */
+  async importForQuery(raw: string) {
+    const q = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (q.length < 3) return;
+    const last = this.liveCache.get(q);
+    if (last && Date.now() - last < 3_600_000) return;
+    // Protect upstream rate limits and API keys: few imports at once, and a process-wide budget per minute.
+    const now = Date.now();
+    if (now - this.budget.since > 60_000) this.budget = { since: now, used: 0 };
+    if (this.liveInFlight.has(q) || this.liveInFlight.size >= 2 || this.budget.used >= LIVE_IMPORTS_PER_MIN) return;
+    this.budget.used++;
+    this.liveInFlight.add(q);
+    try {
+      const region = process.env.TMDB_REGION ?? 'IN';
+      const sources = (process.env.CATALOG_SOURCES ?? 'tmdb,tvmaze').toLowerCase();
+      const jobs: (() => Promise<unknown>)[] = [];
+      if (sources.includes('tmdb') && process.env.TMDB_API_KEY) jobs.push(() => this.tmdbSearchImport(q, region));
+      if (sources.includes('tvmaze')) jobs.push(() => new TvmazeSync(this.prisma, this.log).importForQuery(q, region));
+      // Sequential, so each source sees the other's rows when matching duplicates.
+      let ok = false;
+      for (const job of jobs) {
+        try {
+          await job();
+          ok = true;
+        } catch (e) {
+          this.log.warn(`Live import "${q}": ${(e as Error).message}`);
+        }
+      }
+      if (ok) {
+        if (this.liveCache.size >= 5000) this.liveCache.delete(this.liveCache.keys().next().value!);
+        this.liveCache.set(q, Date.now());
+      }
+    } finally {
+      this.liveInFlight.delete(q);
+    }
+  }
+
+  private async tmdbSearchImport(q: string, region: string) {
+    const tmdb = new TmdbClient(process.env.TMDB_API_KEY ?? '');
+    // Genres and providers must exist before titles can link to them; load them once per process.
+    this.tmdbReady ??= Promise.all([this.syncGenres(tmdb), this.syncProviders(tmdb, region)]).then(() => undefined);
+    await this.tmdbReady.catch((e) => {
+      this.tmdbReady = null;
+      throw e;
+    });
+    const res = await tmdb.get('/search/multi', { query: q, include_adult: 'false', region });
+    const hits = (res.results ?? [])
+      .filter((r: any) => (r.media_type === 'movie' || r.media_type === 'tv') && r.poster_path)
+      .slice(0, 8)
+      .map((r: any) => ({ tmdbId: r.id as number, type: (r.media_type === 'movie' ? 'MOVIE' : 'SERIES') as TitleType }));
+    await pool(hits, 4, async (h: { tmdbId: number; type: TitleType }) => {
+      await this.syncDetails(tmdb, h.tmdbId, h.type, region).catch((e) =>
+        this.log.warn(`TMDB ${h.type} ${h.tmdbId}: ${(e as Error).message}`),
+      );
+    });
+  }
+
   private async syncGenres(tmdb: TmdbClient) {
     const [m, t] = await Promise.all([tmdb.get('/genre/movie/list'), tmdb.get('/genre/tv/list')]);
     for (const g of [...m.genres, ...t.genres]) {
@@ -183,7 +251,8 @@ export class SyncService {
           tmdbId: null,
           type,
           name: { equals: data.name, mode: 'insensitive' },
-          ...(y && { releaseDate: { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) } }),
+          // Without a premiere year, only adopt a twin that also has none (avoids merging a remake into the original).
+          releaseDate: y ? { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) } : null,
         },
       });
       if (twin) await this.prisma.title.update({ where: { id: twin.id }, data: { tmdbId } });

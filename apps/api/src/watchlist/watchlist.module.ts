@@ -37,15 +37,17 @@ export class WatchlistController {
     const [items, subs] = await Promise.all([
       this.prisma.watchlistItem.findMany({
         where: { userId: u.sub, ...(status && STATUSES.includes(status) && { status }) },
-        orderBy: { addedAt: 'desc' },
+        orderBy: status === 'WATCHED' ? [{ watchedAt: { sort: 'desc', nulls: 'last' } }, { addedAt: 'desc' }] : { addedAt: 'desc' },
         include: { title: { include: { availability: { include: { provider: true } } } } },
       }),
       this.prisma.userSubscription.findMany({ where: { userId: u.sub }, select: { providerId: true } }),
     ]);
     const mine = new Set(subs.map((s) => s.providerId));
-    return items.map(({ title, status, addedAt }) => ({
+    return items.map(({ title, status, addedAt, updatedAt, watchedAt }) => ({
       status,
       addedAt,
+      updatedAt,
+      watchedAt,
       title: {
         id: title.id,
         name: title.name,
@@ -69,14 +71,22 @@ export class WatchlistController {
     if (!(await this.prisma.title.findUnique({ where: { id: dto.titleId } }))) throw new NotFoundException('Title not found');
     return this.prisma.watchlistItem.upsert({
       where: { userId_titleId: { userId: u.sub, titleId: dto.titleId } },
-      update: { status: dto.status ?? 'WANT' },
-      create: { userId: u.sub, titleId: dto.titleId, status: dto.status ?? 'WANT' },
+      update: { status: dto.status ?? 'WANT', watchedAt: dto.status === 'WATCHED' ? new Date() : null },
+      create: {
+        userId: u.sub,
+        titleId: dto.titleId,
+        status: dto.status ?? 'WANT',
+        watchedAt: dto.status === 'WATCHED' ? new Date() : null,
+      },
     });
   }
 
   @Patch(':titleId')
   async update(@CurrentUser() u: JwtUser, @Param('titleId', ParseIntPipe) titleId: number, @Body() dto: StatusDto) {
-    const r = await this.prisma.watchlistItem.updateMany({ where: { userId: u.sub, titleId }, data: { status: dto.status } });
+    const r = await this.prisma.watchlistItem.updateMany({
+      where: { userId: u.sub, titleId },
+      data: { status: dto.status, watchedAt: dto.status === 'WATCHED' ? new Date() : null },
+    });
     if (!r.count) throw new NotFoundException();
     return { titleId, status: dto.status };
   }

@@ -1,4 +1,5 @@
-const BASE = 'https://api.themoviedb.org/3';
+// api.tmdb.org is TMDB's official alternate domain; api.themoviedb.org is blocked by some Indian ISPs.
+const BASE = process.env.TMDB_BASE_URL ?? 'https://api.tmdb.org/3';
 export const IMG = 'https://image.tmdb.org/t/p/';
 
 /** Minimal TMDB v3 client. Accepts either a v3 API key or a v4 read-access token. */

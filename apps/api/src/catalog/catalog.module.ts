@@ -4,6 +4,11 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } fro
 import { TitleType } from '@prisma/client';
 import { CatalogService } from './catalog.service';
 import { CurrentUser, JwtUser, OptionalJwtGuard } from '../common/auth.guards';
+import { SyncModule } from '../sync/sync.module';
+import { SyncService } from '../sync/sync.service';
+
+/** How long a search waits for the live import before answering with what is already in the catalog. */
+const LIVE_IMPORT_WAIT_MS = 4500;
 
 class SearchQuery {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
@@ -20,7 +25,10 @@ class SearchQuery {
 @Controller()
 @UseGuards(OptionalJwtGuard)
 export class CatalogController {
-  constructor(private catalog: CatalogService) {}
+  constructor(
+    private catalog: CatalogService,
+    private sync: SyncService,
+  ) {}
 
   @Get('providers') providers() {
     return this.catalog.providers();
@@ -30,7 +38,14 @@ export class CatalogController {
   }
 
   @Get('search')
-  search(@Query() q: SearchQuery, @CurrentUser() u?: JwtUser) {
+  async search(@Query() q: SearchQuery, @CurrentUser() u?: JwtUser) {
+    const local = await this.catalog.search(q, u?.sub);
+    if (!q.q || q.page !== 1 || q.mine) return local;
+    // Also pull matches from the upstream sources, so any movie or show can be found. If the catalog already has
+    // a full page of matches, answer at once and import in the background; otherwise wait briefly for new titles.
+    const live = this.sync.importForQuery(q.q).catch(() => undefined);
+    if (local.meta.total >= q.limit) return local;
+    await Promise.race([live, new Promise((r) => setTimeout(r, LIVE_IMPORT_WAIT_MS))]);
     return this.catalog.search(q, u?.sub);
   }
 
@@ -46,5 +61,5 @@ export class CatalogController {
   }
 }
 
-@Module({ controllers: [CatalogController], providers: [CatalogService] })
+@Module({ imports: [SyncModule], controllers: [CatalogController], providers: [CatalogService] })
 export class CatalogModule {}

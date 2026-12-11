@@ -34,7 +34,10 @@ enum WatchStatus {
 model User {
   id            String             @id @default(cuid())
   email         String             @unique
-  passwordHash  String
+  passwordHash  String?
+  googleUid     String?            @unique
+  /// Profile photo from Google sign-in
+  avatarUrl     String?
   name          String?
   role          Role               @default(USER)
   createdAt     DateTime           @default(now())
@@ -72,28 +75,28 @@ model UserSubscription {
 }
 
 model Title {
-  id           Int             @id @default(autoincrement())
-  tmdbId       Int?
-  tvmazeId     Int?            @unique
-  type         TitleType
-  name         String
-  overview     String?
-  language     String
-  releaseDate  DateTime?
-  runtime      Int?
-  rating       Float?
-  popularity   Float           @default(0)
-  posterUrl    String?
-  backdropUrl  String?
-  trailerUrl   String?
-  watchLink    String?
-  detailsSynced Boolean        @default(false)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  genres       TitleGenre[]
-  credits      Credit[]
-  availability Availability[]
-  watchlist    WatchlistItem[]
+  id            Int             @id @default(autoincrement())
+  tmdbId        Int?
+  tvmazeId      Int?            @unique
+  type          TitleType
+  name          String
+  overview      String?
+  language      String
+  releaseDate   DateTime?
+  runtime       Int?
+  rating        Float?
+  popularity    Float           @default(0)
+  posterUrl     String?
+  backdropUrl   String?
+  trailerUrl    String?
+  watchLink     String?
+  detailsSynced Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  genres        TitleGenre[]
+  credits       Credit[]
+  availability  Availability[]
+  watchlist     WatchlistItem[]
 
   @@unique([tmdbId, type])
   @@index([popularity])
@@ -130,8 +133,8 @@ model Credit {
   role      String
   character String?
   order     Int?
-  title     Title  @relation(fields: [titleId], references: [id], onDelete: Cascade)
-  person    Person @relation(fields: [personId], references: [id])
+  title     Title   @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  person    Person  @relation(fields: [personId], references: [id])
 
   @@id([titleId, personId, role])
 }
@@ -152,14 +155,18 @@ model Availability {
 }
 
 model WatchlistItem {
-  userId  String
-  titleId Int
-  status  WatchStatus @default(WANT)
-  addedAt DateTime    @default(now())
-  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title   Title       @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  userId    String
+  titleId   Int
+  status    WatchStatus @default(WANT)
+  addedAt   DateTime    @default(now())
+  updatedAt DateTime    @default(now()) @updatedAt
+  /// When the user marked it watched; drives the watch history.
+  watchedAt DateTime?
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     Title       @relation(fields: [titleId], references: [id], onDelete: Cascade)
 
   @@id([userId, titleId])
+  @@index([userId, watchedAt])
 }
 
 model SyncLog {

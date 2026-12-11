@@ -69,12 +69,15 @@ export class CatalogService {
       ...(p.genre && { genres: { some: { genreId: p.genre } } }),
       ...((p.mine || providerIds.length) && { availability: { some: { providerId: { in: providerIds } } } }),
     };
-    const orderBy: Prisma.TitleOrderByWithRelationInput =
+    // `id` breaks ties so pages never repeat or skip titles with equal scores.
+    const orderBy: Prisma.TitleOrderByWithRelationInput[] = [
       p.sort === 'rating'
         ? { rating: { sort: 'desc', nulls: 'last' } }
         : p.sort === 'newest'
           ? { releaseDate: { sort: 'desc', nulls: 'last' } }
-          : { popularity: 'desc' };
+          : { popularity: 'desc' },
+      { id: 'asc' },
+    ];
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.title.findMany({ where, orderBy, skip: (p.page - 1) * p.limit, take: p.limit, include: cardInclude }),
       this.prisma.title.count({ where }),
@@ -97,7 +100,7 @@ export class CatalogService {
       userId ? this.prisma.watchlistItem.findUnique({ where: { userId_titleId: { userId, titleId: id } } }) : null,
       this.prisma.title.findMany({
         where: { id: { not: id }, type: t.type, genres: { some: { genreId: { in: t.genres.map((g) => g.genre.id) } } } },
-        orderBy: { popularity: 'desc' },
+        orderBy: [{ popularity: 'desc' }, { id: 'asc' }],
         take: 12,
         include: cardInclude,
       }),
@@ -123,7 +126,7 @@ export class CatalogService {
     const langFilter: Prisma.TitleWhereInput = pref?.languages.length ? { language: { in: pref.languages } } : {};
     const recent = new Date(Date.now() - 1000 * 60 * 60 * 24 * 120);
     const row = (where: Prisma.TitleWhereInput, orderBy: Prisma.TitleOrderByWithRelationInput) =>
-      this.prisma.title.findMany({ where, orderBy, take: 18, include: cardInclude }).then((r) => r.map(toCard));
+      this.prisma.title.findMany({ where, orderBy: [orderBy, { id: 'asc' }], take: 18, include: cardInclude }).then((r) => r.map(toCard));
     const [trending, newArrivals, onMyServices, topRated] = await Promise.all([
       row(langFilter, { popularity: 'desc' }),
       row({ ...langFilter, releaseDate: { gte: recent, lte: new Date() } }, { releaseDate: 'desc' }),

@@ -25,11 +25,17 @@ export class MeController {
         email: true,
         name: true,
         role: true,
+        createdAt: true,
+        avatarUrl: true,
+        googleUid: true,
+        passwordHash: true,
         preference: true,
         subscriptions: { select: { provider: true } },
       },
     });
-    return { ...user, subscriptions: user.subscriptions.map((s) => s.provider) };
+    const { googleUid, passwordHash, ...rest } = user;
+    // Expose only which sign-in methods exist, never the hash or the Google uid.
+    return { ...rest, signIn: { google: !!googleUid, password: !!passwordHash }, subscriptions: user.subscriptions.map((s) => s.provider) };
   }
 
   @Patch('preferences')

@@ -8,6 +8,9 @@ class RegisterDto {
   @IsString() @MinLength(8) @MaxLength(72) password: string;
   @IsOptional() @IsString() @MaxLength(60) name?: string;
 }
+class GoogleDto {
+  @IsString() @MinLength(20) @MaxLength(4096) idToken: string;
+}
 class LoginDto {
   @IsEmail() email: string;
   @IsString() password: string;
@@ -27,5 +30,11 @@ export class AuthController {
   @HttpCode(200)
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto.email, dto.password);
+  }
+
+  @Post('google')
+  @HttpCode(200)
+  google(@Body() dto: GoogleDto) {
+    return this.auth.google(dto.idToken);
   }
 }

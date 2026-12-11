@@ -152,7 +152,20 @@ export class TvmazeSync {
     return done;
   }
 
-  private async syncShow(tvmazeId: number, region: string) {
+  /** Imports the best TVMaze matches for a search query. Returns how many shows were imported. */
+  async importForQuery(q: string, region = process.env.TMDB_REGION ?? 'IN', max = 6) {
+    const hits = (await this.client.get<any[]>(`/search/shows?q=${encodeURIComponent(q)}`)) ?? [];
+    const shows = hits
+      .map((h) => h.show)
+      .filter((s) => s?.image && s.status !== 'In Development')
+      .slice(0, max);
+    await pool(shows, 2, async (s) => {
+      await this.syncShow(s.id, region).catch((e) => this.log.warn(`TVMaze show ${s.id} failed: ${(e as Error).message}`));
+    });
+    return shows.length;
+  }
+
+  async syncShow(tvmazeId: number, region: string) {
     const s = await this.client.get(`/shows/${tvmazeId}?embed[]=cast&embed[]=images`);
     if (!s) return;
     const data = showToTitle(s);
@@ -167,7 +180,8 @@ export class TvmazeSync {
           tvmazeId: null,
           type: 'SERIES',
           name: { equals: data.name, mode: 'insensitive' },
-          ...(y && { releaseDate: { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) } }),
+          // Without a premiere year, only adopt a twin that also has none (avoids merging a remake into the original).
+          releaseDate: y ? { gte: new Date(Date.UTC(y, 0, 1)), lt: new Date(Date.UTC(y + 1, 0, 1)) } : null,
         },
       });
       if (twin) {
@@ -209,7 +223,8 @@ export class TvmazeSync {
       });
     }
 
-    // Availability: the show's streaming service (subscription)
+    // Availability: the show's streaming service (subscription). Broadcast-only shows have none.
+    if (!s.webChannel) return;
     const providerId = await this.ensureProvider(s.webChannel);
     const now = new Date();
     const a = await this.prisma.availability.upsert({
@@ -230,9 +245,15 @@ export class TvmazeSync {
       const match = await this.prisma.provider.findFirst({
         where: { tvmazeId: null, OR: names.map((n) => ({ name: { equals: n, mode: 'insensitive' as const } })) },
       });
-      p = match
-        ? await this.prisma.provider.update({ where: { id: match.id }, data: { tvmazeId: wc.id } })
-        : await this.prisma.provider.create({ data: { tvmazeId: wc.id, name: wc.name, priority: 500 } });
+      try {
+        p = match
+          ? await this.prisma.provider.update({ where: { id: match.id }, data: { tvmazeId: wc.id } })
+          : await this.prisma.provider.create({ data: { tvmazeId: wc.id, name: wc.name, priority: 500 } });
+      } catch (e) {
+        // A concurrent import created or linked it first (unique tvmazeId): use that row.
+        if ((e as { code?: string }).code !== 'P2002') throw e;
+        p = await this.prisma.provider.findUniqueOrThrow({ where: { tvmazeId: wc.id } });
+      }
     }
     this.providers.set(wc.id, p.id);
     return p.id;
