@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+}
+
+@theme {
+  --color-bg: #000000;
+  --color-surface: #0c0c0f;
+  --color-surface-2: #16161b;
+  --color-surface-3: #212128;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-text: #f5f5f7;
+  --color-muted: #a7a7b3;
+  /* Punchy chartreuse accent on black. Text on the accent is black (contrast 15:1); accent text on black is 15:1 too. */
+  --color-primary: #7fff00;
+  --color-primary-strong: #6be000;
+  --color-primary-text: #7fff00;
+  --color-on-primary: #050505;
+  --color-accent2: #00e5c7;
+  --color-gold: #ffb340;
+  --color-ok: #34d399;
+  --radius-card: 1.25rem;
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+html {
+  background: var(--color-bg);
+  color-scheme: dark;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background: rgb(127 255 0 / 0.35);
+}
+:focus-visible {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+a,
+button,
+summary,
+[role='button'] {
+  cursor: pointer;
+}
+
+@utility shell {
+  @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10;
+}
+@utility glass {
+  @apply border border-white/10 bg-white/[0.07] backdrop-blur-md backdrop-saturate-150;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 text-sm font-semibold transition-colors duration-300 hover:border-white/25 hover:bg-surface-3;
+}
+@utility chip-on {
+  @apply border-primary/60 bg-primary/15 text-primary-text;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-bold tracking-tight transition-all duration-300 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-on-primary shadow-[0_10px_34px_-12px_rgb(127_255_0/0.7)] hover:bg-primary-strong;
+}
+@utility btn-light {
+  @apply btn bg-white text-black hover:bg-white/90;
+}
+@utility btn-ghost {
+  @apply btn glass text-white hover:bg-white/[0.12];
+}
+@utility input {
+  @apply w-full rounded-2xl border border-line bg-surface-2 px-4 py-2.5 font-medium text-text outline-none transition-colors duration-300 placeholder:text-muted focus:border-primary/70 focus:bg-surface-3;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+@utility shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

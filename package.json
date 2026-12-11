@@ -1,0 +1,36 @@
+{
+  "name": "streamsphere",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "db:up": "docker compose up -d",
+    "db:migrate": "npm run prisma:migrate -w apps/api",
+    "sync": "npm run sync -w apps/api",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run typecheck -w apps/api && npx -w apps/web tsc --noEmit",
+    "test": "npm test -w apps/api",
+    "test:int": "npm run test:int -w apps/api",
+    "bench": "node bench/run.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "autocannon": "^9.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
+  }
+}

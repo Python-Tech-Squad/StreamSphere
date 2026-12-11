@@ -1,3 +1,12 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.log
+bench/results
+
+# --- from initial repo template ---
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -221,3 +230,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.claude/
+*.tsbuildinfo
+
+# Python template ignores lib/; the web app keeps source there
+!apps/web/lib/
