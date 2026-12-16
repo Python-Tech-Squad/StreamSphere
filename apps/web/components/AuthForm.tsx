@@ -49,6 +49,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       done(res, isLogin ? 'Welcome back' : 'Account created');
     } catch (err) {
       setError((err as Error).message);
+      toast.error((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -70,9 +71,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setError(
-          code === 'auth/popup-blocked' ? 'Your browser blocked the Google popup. Allow popups and try again.' : (err as Error).message,
-        );
+        const msg =
+          code === 'auth/popup-blocked' ? 'Your browser blocked the Google popup. Allow popups and try again.' : (err as Error).message;
+        setError(msg);
+        toast.error(msg);
       }
     } finally {
       setGBusy(false);
@@ -159,7 +161,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </form>
 
         <p className="mt-6 text-center text-sm font-medium text-muted">
-          {isLogin ? 'New to StreamSphere?' : 'Already have an account?'}{' '}
+          {isLogin ? (
+            <>
+              New to <strong className="font-extrabold tracking-[-0.02em]">StreamSphere</strong>?
+            </>
+          ) : (
+            'Already have an account?'
+          )}{' '}
           <Link href={withNext} className="font-bold text-primary-text">
             {isLogin ? 'Create an account' : 'Sign in'}
           </Link>

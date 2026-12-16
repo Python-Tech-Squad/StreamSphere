@@ -1,4 +1,5 @@
 'use client';
+import { Logo } from './Logo';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -38,8 +39,8 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
       style={{ borderBottomWidth: 1, backdropFilter: solid ? 'saturate(160%) blur(14px)' : 'none' }}
     >
       <div className="shell flex h-16 items-center gap-3 sm:gap-6">
-        <Link href="/" className="shrink-0 text-xl font-extrabold tracking-tight">
-          Stream<span className="text-primary-text">Sphere</span>
+        <Link href="/" aria-label="StreamSphere home" className="shrink-0 transition-transform duration-150 ease-out active:scale-[0.97]">
+          <Logo size={28} />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">

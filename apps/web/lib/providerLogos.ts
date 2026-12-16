@@ -14,7 +14,7 @@ const DOMAINS: Record<string, string> = {
   sonyliv: 'sonyliv.com',
   'sony liv': 'sonyliv.com',
   zee5: 'zee5.com',
-  jiocinema: 'jiocinema.com',
+  jiocinema: 'hotstar.com', // merged into JioHotstar in 2025
   'apple tv': 'tv.apple.com',
   'apple tv+': 'tv.apple.com',
   'apple tv plus': 'tv.apple.com',
