@@ -1,0 +1,39 @@
+{
+  "name": "streamsphere",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "setup:api": "node apps/api-py/run.mjs --setup",
+    "dev:api": "node apps/api-py/run.mjs -m uvicorn app.main:app --reload --port 4000",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "db:up": "docker compose up -d",
+    "db:migrate": "node apps/api-py/run.mjs -m alembic upgrade head",
+    "sync": "node apps/api-py/run.mjs -m app.sync.cli",
+    "make-admin": "node apps/api-py/run.mjs -m app.make_admin",
+    "lint": "eslint . && node apps/api-py/run.mjs -m ruff check .",
+    "format": "prettier --write . && node apps/api-py/run.mjs -m ruff format .",
+    "format:check": "prettier --check . && node apps/api-py/run.mjs -m ruff format --check .",
+    "typecheck": "npx -w apps/web tsc --noEmit",
+    "test": "node apps/api-py/run.mjs -m pytest -m \"not integration\"",
+    "test:int": "node apps/api-py/run.mjs --int",
+    "bench": "node bench/run.mjs",
+    "dev:api-node": "npm run start:dev -w apps/api"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "autocannon": "^9.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
+  }
+}

@@ -1,0 +1,13 @@
+fastapi==0.162.5
+starlette==1.7.0  # pinned: older versions have known security issues
+uvicorn[standard]==0.40.0
+sqlalchemy[asyncio]==2.0.45
+asyncpg==0.31.0
+alembic==1.17.2
+pydantic[email]==2.12.5
+pydantic-settings==2.14.2
+pyjwt[crypto]==2.15.1
+bcrypt==5.0.0
+httpx==0.28.1
+apscheduler==3.11.2
+slowapi==0.1.9

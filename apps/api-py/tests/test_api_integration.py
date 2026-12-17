@@ -1,0 +1,164 @@
+"""End-to-end API tests against a real PostgreSQL database (TEST_DATABASE_URL). It is emptied first."""
+
+import asyncio
+import os
+from datetime import datetime
+
+import httpx
+import pytest
+from alembic.config import Config
+from sqlalchemy import text
+
+from alembic import command
+from app.db import session_factory
+from app.main import app
+from app.models import Availability, Genre, Provider, Title, TitleGenre
+from app.ratelimit import limiter
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not os.environ.get("TEST_DATABASE_URL"), reason="set TEST_DATABASE_URL to run integration tests"),
+]
+API = "/api/v1"
+state: dict = {}
+
+
+@pytest.fixture(scope="module")
+async def client():
+    # Create the schema with the same migration a fresh install uses.
+    cfg = Config(os.path.join(os.path.dirname(__file__), "..", "alembic.ini"))
+    await asyncio.to_thread(command.upgrade, cfg, "head")  # alembic runs its own event loop
+    async with session_factory()() as db:
+        await db.execute(text('TRUNCATE "User", "Title", "Provider", "Genre", "Person", "SyncLog" RESTART IDENTITY CASCADE'))
+        netflix = Provider(tmdb_id=8, name="Netflix", priority=1)
+        db.add_all([netflix, Genre(id=53, name="Thriller")])
+        await db.flush()
+        kantara = Title(
+            tmdb_id=1, type="MOVIE", name="Kantara", language="kn", popularity=99, rating=8.2, release_date=datetime(2022, 9, 30)
+        )
+        db.add_all([kantara, Title(tmdb_id=2, type="SERIES", name="Panchayat", language="hi", popularity=50)])
+        await db.flush()
+        db.add_all(
+            [
+                TitleGenre(title_id=kantara.id, genre_id=53),
+                Availability(title_id=kantara.id, provider_id=netflix.id, offer_type="FLATRATE"),
+            ]
+        )
+        await db.commit()
+        state["title_id"] = kantara.id
+    limiter.reset()
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+
+def auth() -> dict:
+    return {"Authorization": f"Bearer {state['token']}"}
+
+
+async def test_registers_rejects_duplicates_and_weak_passwords_logs_in(client):
+    reg = await client.post(f"{API}/auth/register", json={"email": "Test@Example.com", "password": "password123"})
+    assert reg.status_code == 201
+    assert reg.json()["user"]["email"] == "test@example.com"
+    assert "passwordHash" not in reg.json()["user"]
+    assert (
+        await client.post(f"{API}/auth/register", json={"email": "test@example.com", "password": "password123"})
+    ).status_code == 409
+    assert (await client.post(f"{API}/auth/register", json={"email": "x@example.com", "password": "short"})).status_code == 400
+    login = await client.post(f"{API}/auth/login", json={"email": "test@example.com", "password": "password123"})
+    assert login.status_code == 200
+    state["token"] = login.json()["token"]
+    bad = await client.post(f"{API}/auth/login", json={"email": "test@example.com", "password": "wrong-pass"})
+    assert bad.status_code == 401 and bad.json()["message"] == "Invalid credentials"
+
+
+async def test_google_sign_in_is_off_without_a_firebase_project(client):
+    r = await client.post(f"{API}/auth/google", json={"idToken": "x" * 40})
+    assert r.status_code == 503
+
+
+async def test_searches_by_name_language_and_type(client):
+    r = (await client.get(f"{API}/search?q=kant&page=2")).json()  # page 2: no live import
+    assert r["meta"]["total"] == 1
+    r = (await client.get(f"{API}/search?lang=kn")).json()
+    assert r["data"][0]["name"] == "Kantara" and r["data"][0]["year"] == 2022
+    assert r["data"][0]["providers"][0]["name"] == "Netflix"
+    assert (await client.get(f"{API}/search?lang=hi")).json()["data"][0]["name"] == "Panchayat"
+    assert (await client.get(f"{API}/search?type=SERIES")).json()["meta"]["total"] == 1
+    assert (await client.get(f"{API}/search?limit=500")).status_code == 400
+
+
+async def test_returns_title_detail_and_404_for_unknown_ids(client):
+    r = (await client.get(f"{API}/titles/{state['title_id']}")).json()
+    assert r["genres"][0]["name"] == "Thriller"
+    assert r["availability"][0]["provider"]["name"] == "Netflix"
+    assert r["releaseDate"] == "2022-09-30T00:00:00.000Z"
+    assert (await client.get(f"{API}/titles/999999")).status_code == 404
+    assert (await client.get(f"{API}/titles/99999999999")).status_code == 404
+    assert (await client.get(f"{API}/titles/abc")).status_code == 400
+
+
+async def test_returns_the_home_feed(client):
+    assert len((await client.get(f"{API}/feed/home")).json()["trending"]) == 2
+
+
+async def test_requires_auth(client):
+    assert (await client.get(f"{API}/watchlist")).status_code == 401
+    assert (await client.get(f"{API}/me")).status_code == 401
+
+
+async def test_me_hides_secrets(client):
+    me = (await client.get(f"{API}/me", headers=auth())).json()
+    assert me["email"] == "test@example.com"
+    assert me["signIn"] == {"google": False, "password": True}
+    assert "passwordHash" not in me and "googleUid" not in me
+
+
+async def test_saves_subscriptions_and_filters_my_services(client):
+    providers = (await client.get(f"{API}/providers")).json()
+    ok = await client.put(f"{API}/me/subscriptions", headers=auth(), json={"providerIds": [providers[0]["id"]]})
+    assert ok.status_code == 200
+    bad = await client.put(f"{API}/me/subscriptions", headers=auth(), json={"providerIds": [424242]})
+    assert bad.status_code == 400
+    mine = (await client.get(f"{API}/search?mine=true", headers=auth())).json()
+    assert [t["name"] for t in mine["data"]] == ["Kantara"]
+
+
+async def test_watchlist_add_update_history_remove(client):
+    tid = state["title_id"]
+    assert (await client.post(f"{API}/watchlist", headers=auth(), json={"titleId": tid})).status_code == 201
+    assert (await client.post(f"{API}/watchlist", headers=auth(), json={"titleId": 999999})).status_code == 404
+    assert (await client.patch(f"{API}/watchlist/{tid}", headers=auth(), json={"status": "WATCHED"})).status_code == 200
+    items = (await client.get(f"{API}/watchlist?status=WATCHED", headers=auth())).json()
+    assert items[0]["title"]["providers"][0]["owned"] is True
+    assert items[0]["watchedAt"] is not None  # drives the watch history
+    assert (await client.get(f"{API}/titles/{tid}", headers=auth())).json()["inWatchlist"] == "WATCHED"
+    await client.patch(f"{API}/watchlist/{tid}", headers=auth(), json={"status": "WATCHING"})
+    assert (await client.get(f"{API}/watchlist", headers=auth())).json()[0]["watchedAt"] is None
+    assert (await client.delete(f"{API}/watchlist/{tid}", headers=auth())).status_code == 204
+    assert (await client.get(f"{API}/watchlist", headers=auth())).json() == []
+
+
+async def test_admin_routes_forbid_non_admins_and_allow_admins(client):
+    assert (await client.get(f"{API}/admin/stats", headers=auth())).status_code == 403
+    async with session_factory()() as db:
+        await db.execute(text("""UPDATE "User" SET role = 'ADMIN' WHERE email = 'test@example.com'"""))
+        await db.commit()
+    r = await client.get(f"{API}/admin/stats", headers=auth())
+    assert r.status_code == 200
+    assert r.json() | {"syncRunning": False} == {"titles": 2, "providers": 1, "users": 1, "syncRunning": False}
+
+
+async def test_rate_limits_sign_in(client):
+    limiter.reset()
+    codes = [
+        (await client.post(f"{API}/auth/login", json={"email": "test@example.com", "password": "wrong-pass"})).status_code
+        for _ in range(11)
+    ]
+    assert codes[:10] == [401] * 10 and codes[10] == 429
+    limiter.reset()
+
+
+async def test_sends_security_headers(client):
+    r = await client.get(f"{API}/genres")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert "default-src 'self'" in r.headers["content-security-policy"]
