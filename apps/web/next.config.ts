@@ -10,6 +10,11 @@ const config: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'image.tmdb.org' },
       { protocol: 'https', hostname: 'static.tvmaze.com' },
+      // OMDb posters (IMDb's image CDN)
+      { protocol: 'https', hostname: 'm.media-amazon.com' },
+      // Team photos on the footer card
+      { protocol: 'https', hostname: 'github.com' },
+      { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
       // Official app icons of streaming services (lib/providerLogos.ts)
       { protocol: 'https', hostname: 't2.gstatic.com', pathname: '/faviconV2' },
     ],

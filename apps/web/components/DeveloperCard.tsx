@@ -1,7 +1,7 @@
 import { Globe, Mail } from 'lucide-react';
 import { FlipAvatar } from './FlipAvatar';
 import { GitHubStars } from './GitHubStars';
-import { GlyphBackground } from './GlyphBackground';
+import { type TeamMember, TeamFlipCard } from './TeamFlipCard';
 
 /**
  * Developer credit for the footer. Social links: fill in a URL to show its icon; empty ones are hidden.
@@ -9,6 +9,7 @@ import { GlyphBackground } from './GlyphBackground';
 export const DEVELOPER = {
   name: 'Priyanshu Gupta',
   role: 'Lead developer',
+  github: 'Priyanshu-Gupta-9165',
   photo: 'https://github.com/Priyanshu-Gupta-9165.png?size=160',
   team: { name: 'Python Tech Squad', url: 'https://github.com/Python-Tech-Squad' },
   socials: {
@@ -21,6 +22,14 @@ export const DEVELOPER = {
     email: '', // e.g. 'mailto:you@example.com'
   },
 };
+
+/** The other team members, shown under the admin on the front of the footer card. */
+export const TEAM: TeamMember[] = [
+  { name: 'Renial David Louis', github: 'renial2004' },
+  { name: 'Ashwini Konkeri', github: 'ash009-kon' },
+  { name: 'Abhay Sharma', github: 'Abhay-Coffin' },
+  { name: 'Pradnya Waghmode', github: 'waghmodepradnya' },
+];
 
 const REPO = { slug: 'Python-Tech-Squad/StreamSphere', url: 'https://github.com/Python-Tech-Squad/StreamSphere' };
 
@@ -98,15 +107,8 @@ const LABEL: Record<Brand, string> = {
 export async function DeveloperCard() {
   const links = (Object.entries(DEVELOPER.socials) as [Brand, string][]).filter(([, href]) => href);
   const stars = await repoStars();
-  return (
-    <div className="relative isolate flex max-w-xs flex-col items-center overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0b0b0c] p-7 text-center text-white shadow-[0_30px_60px_-30px_rgb(0_0_0/0.7)]">
-      <GlyphBackground className="-z-10" />
-      {/* Keeps text readable over the brightest glyphs */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(11_11_12/0.75),rgb(11_11_12/0.2)_75%)]"
-      />
-
+  const back = (
+    <>
       <p className="text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">Designed &amp; developed by</p>
       <div className="mt-5">
         <FlipAvatar photo={DEVELOPER.photo} name={DEVELOPER.name} />
@@ -146,6 +148,7 @@ export async function DeveloperCard() {
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
+  return <TeamFlipCard team={DEVELOPER.team.name} admin={{ name: DEVELOPER.name, github: DEVELOPER.github }} members={TEAM} back={back} />;
 }

@@ -149,7 +149,7 @@ function FooterLink({ l }: { l: L }) {
 export function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="relative mt-16 [&_:focus-visible]:outline-[#0b0b0c]">
+    <footer className="relative mt-16 font-logo [&_:focus-visible]:outline-[#0b0b0c]">
       {/* Pixel dissolve: soft haze out of the page, then squares melting into the panel along a curve */}
       <div aria-hidden className="relative" style={{ background: 'linear-gradient(to bottom, #000 0%, #141415 45%, #18181a 100%)' }}>
         <PixelMosaic className="h-[260px] sm:h-[340px] lg:h-[440px]" />

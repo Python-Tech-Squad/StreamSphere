@@ -14,8 +14,15 @@ type Ripple = { x: number; y: number; born: number };
  * trail of light; clicking sends a ring of shapes rippling out from that point. Runs only while visible,
  * and draws a single still frame when the user prefers reduced motion. Purely decorative.
  */
-export function GlyphBackground({ className = '' }: { className?: string }) {
+export function GlyphBackground({ className = '', paused = false }: { className?: string; paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // `paused` stops the animation (e.g. on the hidden side of a flip card) without tearing the canvas down.
+  const pausedRef = useRef(paused);
+  const resumeRef = useRef(() => {});
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (!paused) resumeRef.current();
+  }, [paused]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -128,13 +135,20 @@ export function GlyphBackground({ className = '' }: { className?: string }) {
     let raf = 0;
     let visible = false;
     const loop = (now: number) => {
+      if (pausedRef.current) {
+        raf = 0;
+        return;
+      }
       draw(now);
       raf = requestAnimationFrame(loop);
+    };
+    resumeRef.current = () => {
+      if (visible && !raf) raf = requestAnimationFrame(loop);
     };
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       cancelAnimationFrame(raf);
-      if (visible) raf = requestAnimationFrame(loop);
+      raf = visible && !pausedRef.current ? requestAnimationFrame(loop) : 0;
     });
     io.observe(host);
     const ro = new ResizeObserver(resize);
