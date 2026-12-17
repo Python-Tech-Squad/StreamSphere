@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import jwt
@@ -30,7 +30,7 @@ def test_token_round_trip():
 
 def test_rejects_forged_expired_and_garbage_tokens():
     secret = get_settings().jwt_secret
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     forged = jwt.encode({"sub": "u1", "role": "ADMIN", "exp": now + timedelta(days=1)}, "x" * 40, algorithm="HS256")
     expired = jwt.encode({"sub": "u1", "exp": now - timedelta(seconds=5)}, secret, algorithm="HS256")
     none_alg = jwt.encode({"sub": "u1", "exp": now + timedelta(days=1)}, None, algorithm="none")
