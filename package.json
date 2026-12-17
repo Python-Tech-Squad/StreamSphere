@@ -5,19 +5,22 @@
     "apps/*"
   ],
   "scripts": {
-    "dev:api": "npm run start:dev -w apps/api",
+    "setup:api": "node apps/api-py/run.mjs --setup",
+    "dev:api": "node apps/api-py/run.mjs -m uvicorn app.main:app --reload --port 4000",
     "dev:web": "npm run dev -w apps/web",
-    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "build": "npm run build -w apps/web",
     "db:up": "docker compose up -d",
-    "db:migrate": "npm run prisma:migrate -w apps/api",
-    "sync": "npm run sync -w apps/api",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "typecheck": "npm run typecheck -w apps/api && npx -w apps/web tsc --noEmit",
-    "test": "npm test -w apps/api",
-    "test:int": "npm run test:int -w apps/api",
-    "bench": "node bench/run.mjs"
+    "db:migrate": "node apps/api-py/run.mjs -m alembic upgrade head",
+    "sync": "node apps/api-py/run.mjs -m app.sync.cli",
+    "make-admin": "node apps/api-py/run.mjs -m app.make_admin",
+    "lint": "eslint . && node apps/api-py/run.mjs -m ruff check .",
+    "format": "prettier --write . && node apps/api-py/run.mjs -m ruff format .",
+    "format:check": "prettier --check . && node apps/api-py/run.mjs -m ruff format --check .",
+    "typecheck": "npx -w apps/web tsc --noEmit",
+    "test": "node apps/api-py/run.mjs -m pytest -m \"not integration\"",
+    "test:int": "node apps/api-py/run.mjs --int",
+    "bench": "node bench/run.mjs",
+    "dev:api-node": "npm run start:dev -w apps/api"
   },
   "engines": {
     "node": ">=22"

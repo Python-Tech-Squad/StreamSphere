@@ -1,5 +1,10 @@
 # ENV-CONTRACTS — StreamSphere
 
+> **Update 2026-12-17:** the API now runs from `apps/api-py` (Python, FastAPI); see ADR-0010. Variable names are unchanged
+> and are read by `apps/api-py/app/config.py` from `apps/api-py/.env`. New: `APP_ENV` (replaces `NODE_ENV`; `production` hides the
+> API docs), `SCHEDULER_ENABLED` (default `true`), `TMDB_BASE_URL`. `TEST_DATABASE_URL` has **no** fallback any more: integration
+> tests are skipped unless it is set. File and line references below point to the earlier NestJS code in `apps/api`.
+
 > Environment variable contract for this repository, derived from a read-only inspection of branch `feature/1-project-foundation` (2026-12-10).
 > No secret values appear in this document. All examples are placeholders.
 > **Verified** = confirmed in repository files (path:line given). **Unverified / Unknown** = no repository evidence; requires verification.
