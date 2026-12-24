@@ -8,8 +8,13 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.162-7FFF00?style=flat-square&logo=fastapi&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-7FFF00?style=flat-square&logo=nextdotjs&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-7FFF00?style=flat-square&logo=postgresql&logoColor=7FFF00&labelColor=0b0b0c">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-48%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-50%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7FFF00?style=flat-square&labelColor=0b0b0c"></a>
+</p>
+
+<p align="center">
+  <a href="https://stream-sphere-pink.vercel.app"><img alt="Open the live site" src="https://img.shields.io/badge/%E2%96%B6%20Live%20site-stream--sphere--pink.vercel.app-7FFF00?style=for-the-badge&labelColor=0b0b0c"></a>
+  <a href="https://streamsphere-api-qsds.onrender.com/api/v1/health"><img alt="Live API status" src="https://img.shields.io/badge/API-Render-7FFF00?style=for-the-badge&logo=render&logoColor=7FFF00&labelColor=0b0b0c"></a>
 </p>
 
 <p align="center">
@@ -36,6 +41,19 @@ People in India pay for several streaming apps — Netflix, Prime Video, JioHots
 - 🔖 **Your space**: your services, favourite languages and genres, a watchlist, _Mark watched_, and a month-by-month **watch history**.
 - 🔐 **Sign in** with email + password or **Google**.
 - 🛠️ **Admin panel**, plus a **nightly sync** that keeps the catalog fresh.
+
+---
+
+### 🌐 Live
+
+| What        | Where                                             | Hosted on          |
+| ----------- | ------------------------------------------------- | ------------------ |
+| **Website** | **https://stream-sphere-pink.vercel.app**         | Vercel             |
+| API         | https://streamsphere-api-qsds.onrender.com/api/v1 | Render (Singapore) |
+| Database    | PostgreSQL 16                                     | Neon (Singapore)   |
+
+> [!NOTE]
+> The API runs on Render's free plan, which sleeps after 15 idle minutes. If the first page takes about 30 seconds to load, it is waking up; after that it is fast. How it is deployed: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ---
 
@@ -283,7 +301,7 @@ Full contract: [ENV-CONTRACTS.md](ENV-CONTRACTS.md). Never commit `.env` files; 
 | `npm run db:up` · `npm run db:migrate` | Start PostgreSQL · apply migrations                          |
 | `npm run sync`                         | Import / refresh the catalog                                 |
 | `npm run make-admin -- <email>`        | Give an account the ADMIN role                               |
-| `npm test`                             | 36 API unit tests (pytest)                                   |
+| `npm test`                             | 38 API unit tests (pytest)                                   |
 | `npm run test:int`                     | 12 API integration tests on the `streamsphere_test` database |
 | `npm run lint` · `npm run format`      | ESLint + Ruff · Prettier + Ruff format                       |
 | `npm run typecheck` · `npm run build`  | TypeScript check · production build of the website           |
@@ -363,7 +381,7 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 
 ## ✅ Quality
 
-- **48 automated tests** (pytest): 36 unit tests (passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 12 integration tests against a real PostgreSQL database (auth, search, titles, feed, watchlist and history, admin, rate limits, security headers).
+- **50 automated tests** (pytest): 38 unit tests (settings, passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 12 integration tests against a real PostgreSQL database (auth, search, titles, feed, watchlist and history, admin, rate limits, security headers).
 - **CI on every pull request** ([ci.yml](.github/workflows/ci.yml)):
   - `API (Python)`: Ruff lint, format check, pytest with a Postgres service, pip-audit.
   - `Web`: ESLint, Prettier, TypeScript, npm audit, production build.
@@ -396,6 +414,7 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 | [API v1](docs/api/v1/README.md)                              | Endpoint reference and OpenAPI file                                                                     |
 | [API README](apps/api-py/README.md)                          | Back-end details, tests and environment                                                                 |
 | [ENV-CONTRACTS.md](ENV-CONTRACTS.md)                         | Every environment variable                                                                              |
+| [DEPLOY.md](docs/DEPLOY.md)                                  | Free hosting on Neon, Render and Vercel, step by step                                                   |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                           | Branches, commits and pull requests                                                                     |
 
 ---
