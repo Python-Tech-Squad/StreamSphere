@@ -48,7 +48,7 @@ docker exec -e NEON=$env:NEON streamsphere-postgres-1 sh /tmp/copy-catalog.sh
 Remove-Item Env:NEON
 ```
 
-It ends with `… titles copied`. This copies movies, series, platforms, genres and cast. User accounts and watchlists stay on your computer.
+It ends with `… titles copied`. It replaces Neon's movies, series, platforms, genres and cast with yours (titles the live API already imported are replaced too), and can be run again. User accounts are not copied. Do it before people start using the site: once Neon has a watchlist or subscription, the script stops without changing anything.
 
 ## 4. Vercel: the website
 
