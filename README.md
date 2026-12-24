@@ -20,7 +20,7 @@
   <a href="#-getting-started"><b>Getting started</b></a> ·
   <a href="#-api"><b>API</b></a> ·
   <a href="#-team"><b>Team</b></a> ·
-  <a href="docs/StreamSphere-Project-Guide.pdf"><b>Project guide (PDF)</b></a>
+  <a href="#-documentation"><b>Docs</b></a>
 </p>
 
 ---
@@ -36,9 +36,6 @@ People in India pay for several streaming apps — Netflix, Prime Video, JioHots
 - 🔖 **Your space**: your services, favourite languages and genres, a watchlist, _Mark watched_, and a month-by-month **watch history**.
 - 🔐 **Sign in** with email + password or **Google**.
 - 🛠️ **Admin panel**, plus a **nightly sync** that keeps the catalog fresh.
-
-> [!TIP]
-> The complete, illustrated walkthrough (architecture, every screen, the code, a demo script and viva answers) is in **[docs/StreamSphere-Project-Guide.pdf](docs/StreamSphere-Project-Guide.pdf)** (47 pages).
 
 ---
 
@@ -392,15 +389,14 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 
 ## 📚 Documentation
 
-| Document                                                      | Contents                                                                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 📘 [Project guide (PDF)](docs/StreamSphere-Project-Guide.pdf) | 47 pages: setup, architecture diagrams, every screen explained, code, demo script, viva Q&A             |
-| [SRS](docs/SRS.md) · [HLD](docs/HLD.md) · [LLD](docs/LLD.md)  | Requirements · high-level design · low-level design                                                     |
-| [ADRs](docs/adr)                                              | 10 architecture decisions, e.g. [0010 Python FastAPI back end](docs/adr/0010-python-fastapi-backend.md) |
-| [API v1](docs/api/v1/README.md)                               | Endpoint reference and OpenAPI file                                                                     |
-| [API README](apps/api-py/README.md)                           | Back-end details, tests and environment                                                                 |
-| [ENV-CONTRACTS.md](ENV-CONTRACTS.md)                          | Every environment variable                                                                              |
-| [CONTRIBUTING.md](CONTRIBUTING.md)                            | Branches, commits and pull requests                                                                     |
+| Document                                                     | Contents                                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| [SRS](docs/SRS.md) · [HLD](docs/HLD.md) · [LLD](docs/LLD.md) | Requirements · high-level design · low-level design                                                     |
+| [ADRs](docs/adr)                                             | 10 architecture decisions, e.g. [0010 Python FastAPI back end](docs/adr/0010-python-fastapi-backend.md) |
+| [API v1](docs/api/v1/README.md)                              | Endpoint reference and OpenAPI file                                                                     |
+| [API README](apps/api-py/README.md)                          | Back-end details, tests and environment                                                                 |
+| [ENV-CONTRACTS.md](ENV-CONTRACTS.md)                         | Every environment variable                                                                              |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                           | Branches, commits and pull requests                                                                     |
 
 ---
 
