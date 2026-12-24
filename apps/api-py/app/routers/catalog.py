@@ -25,7 +25,7 @@ def _int_list(raw: str | None) -> list[int]:
     out = []
     for part in raw.split(","):
         part = part.strip()
-        if part.isdigit():  # anything else is ignored, as before
+        if part.isdigit() and 1 <= int(part) <= INT32_MAX:  # anything else is ignored, as before
             out.append(int(part))
     return out
 
@@ -45,11 +45,11 @@ async def search(
     q: str | None = Query(None, max_length=100),
     providers: str | None = None,
     lang: str | None = Query(None, max_length=5),
-    genre: int | None = None,
+    genre: int | None = Query(None, ge=1, le=INT32_MAX),
     type: Literal["MOVIE", "SERIES"] | None = None,
     mine: str | None = None,
     sort: Literal["popular", "rating", "newest"] | None = None,
-    page: int = Query(1, ge=1),
+    page: int = Query(1, ge=1, le=1000),
     limit: int = Query(20, ge=1, le=50),
     user: JwtUser | None = Depends(optional_user),
     db: AsyncSession = Depends(get_session),

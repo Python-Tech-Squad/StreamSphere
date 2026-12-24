@@ -8,7 +8,7 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.162-7FFF00?style=flat-square&logo=fastapi&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-7FFF00?style=flat-square&logo=nextdotjs&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-7FFF00?style=flat-square&logo=postgresql&logoColor=7FFF00&labelColor=0b0b0c">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-50%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-54%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7FFF00?style=flat-square&labelColor=0b0b0c"></a>
 </p>
 
@@ -301,8 +301,8 @@ Full contract: [ENV-CONTRACTS.md](ENV-CONTRACTS.md). Never commit `.env` files; 
 | `npm run db:up` · `npm run db:migrate` | Start PostgreSQL · apply migrations                          |
 | `npm run sync`                         | Import / refresh the catalog                                 |
 | `npm run make-admin -- <email>`        | Give an account the ADMIN role                               |
-| `npm test`                             | 38 API unit tests (pytest)                                   |
-| `npm run test:int`                     | 12 API integration tests on the `streamsphere_test` database |
+| `npm test`                             | 39 API unit tests (pytest)                                   |
+| `npm run test:int`                     | 15 API integration tests on the `streamsphere_test` database |
 | `npm run lint` · `npm run format`      | ESLint + Ruff · Prettier + Ruff format                       |
 | `npm run typecheck` · `npm run build`  | TypeScript check · production build of the website           |
 | `npm run bench`                        | Load test of the running API                                 |
@@ -381,7 +381,7 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 
 ## ✅ Quality
 
-- **50 automated tests** (pytest): 38 unit tests (settings, passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 12 integration tests against a real PostgreSQL database (auth, search, titles, feed, watchlist and history, admin, rate limits, security headers).
+- **54 automated tests** (pytest): 39 unit tests (settings, passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 15 integration tests against a real PostgreSQL database (auth, Google account linking, search, titles, feed, watchlist and history, admin, rate limits, input limits, security headers).
 - **CI on every pull request** ([ci.yml](.github/workflows/ci.yml)):
   - `API (Python)`: Ruff lint, format check, pytest with a Postgres service, pip-audit.
   - `Web`: ESLint, Prettier, TypeScript, npm audit, production build.

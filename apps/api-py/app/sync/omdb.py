@@ -91,6 +91,8 @@ class OmdbClient:
         """Some OMDb poster links point at images IMDb has removed; checking costs no OMDb quota."""
         if not url:
             return False
+        if not url.startswith("https://m.media-amazon.com/"):
+            return False  # only IMDb's image server; never let imported data make the server call other addresses
         try:
             res = await self._http.head(url, follow_redirects=True)
         except httpx.HTTPError:

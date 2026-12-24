@@ -44,7 +44,10 @@ def reset_key_cache() -> None:
 
 
 def _b64json(part: str) -> dict:
-    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+    value = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+    if not isinstance(value, dict):
+        raise ValueError("Token part is not a JSON object")
+    return value
 
 
 async def verify_firebase_id_token(

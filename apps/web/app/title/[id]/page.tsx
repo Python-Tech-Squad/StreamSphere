@@ -32,7 +32,8 @@ interface Detail {
 type P = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const t = await apiGet<Detail>(`/titles/${(await params).id}`);
+  const { id } = await params;
+  const t = /^\d+$/.test(id) ? await apiGet<Detail>(`/titles/${id}`) : null;
   return { title: t ? `${t.name} — where to watch | StreamSphere` : 'Not found' };
 }
 
