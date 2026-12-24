@@ -21,7 +21,7 @@ def run(connection) -> None:
 
 
 async def main() -> None:
-    engine = create_async_engine(get_settings().async_database_url)
+    engine = create_async_engine(get_settings().async_database_url, connect_args=get_settings().db_connect_args)
     async with engine.connect() as conn:
         await conn.run_sync(run)
     await engine.dispose()

@@ -1,0 +1,33 @@
+# Render Blueprint: the StreamSphere API on Render's free plan. Setup steps: docs/DEPLOY.md
+services:
+  - type: web
+    name: streamsphere-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: apps/api-py
+    buildCommand: pip install -r requirements.txt
+    # Free plans have no pre-deploy step, so migrations run at start. --proxy-headers makes rate limits use the
+    # visitor's IP instead of Render's proxy.
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: APP_ENV
+        value: production
+      - key: TZ
+        value: Asia/Kolkata # the nightly sync runs at 03:00 India time
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # Neon connection string, entered in the Render dashboard
+      - key: WEB_ORIGIN
+        sync: false # the website address, e.g. https://streamsphere.vercel.app
+      - key: OMDB_API_KEY
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false

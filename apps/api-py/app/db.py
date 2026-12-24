@@ -11,7 +11,10 @@ from .config import get_settings
 
 @lru_cache
 def get_engine() -> AsyncEngine:
-    return create_async_engine(get_settings().async_database_url, pool_size=10, max_overflow=10, pool_pre_ping=True)
+    s = get_settings()
+    return create_async_engine(
+        s.async_database_url, connect_args=s.db_connect_args, pool_size=10, max_overflow=10, pool_pre_ping=True
+    )
 
 
 @lru_cache

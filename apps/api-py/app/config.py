@@ -44,6 +44,13 @@ class Settings(BaseSettings):
         return url
 
     @property
+    def db_connect_args(self) -> dict:
+        """asyncpg does not read ?sslmode= from the URL, so hosted databases such as Neon get SSL from here."""
+        query = self.database_url.split("?", 1)[1] if "?" in self.database_url else ""
+        mode = next((p.split("=", 1)[1] for p in query.split("&") if p.startswith("sslmode=")), "")
+        return {"ssl": "require"} if mode in ("require", "verify-ca", "verify-full") else {}
+
+    @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
 
