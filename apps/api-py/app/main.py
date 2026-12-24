@@ -78,6 +78,12 @@ def create_app() -> FastAPI:
         return response
 
     api = APIRouter(prefix="/api/v1")
+
+    @api.get("/health", include_in_schema=False)
+    async def health() -> dict:
+        """For the host's health check and keep-awake pings; does not touch the database."""
+        return {"status": "ok"}
+
     for module in (auth, catalog, me, watchlist, admin):
         api.include_router(module.router)
     app.include_router(api)
