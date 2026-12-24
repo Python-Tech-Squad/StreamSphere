@@ -76,12 +76,15 @@ Remove-Item Env:DATABASE_URL
 
 Sign out and in again to see **Admin**.
 
-## 7. Keep the API awake (optional)
+## 7. Keep the API awake
 
 Render's free server sleeps after 15 minutes without requests; the next visit then waits about 50 seconds, and the
-nightly sync does not run. On [cron-job.org](https://cron-job.org) (free), add a job that opens
-`https://<your-service>.onrender.com/api/v1/health` every 10 minutes. One service running all month uses about 744 of
-the 750 free hours.
+nightly sync does not run. The [Keep API awake](../.github/workflows/keep-awake.yml) workflow pings
+`/api/v1/health` every 10 minutes from GitHub Actions, so nothing needs setting up. If you rename the Render service,
+change the URL in that file. One service running all month uses about 744 of the 750 free hours.
+
+GitHub can start scheduled runs a few minutes late, and turns schedules off after 60 days without a commit; turn it
+back on under **Actions → Keep API awake → Enable workflow**.
 
 ## Troubleshooting
 
