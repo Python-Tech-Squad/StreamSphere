@@ -164,7 +164,7 @@ export function Footer() {
         </div>
 
         {/* Tagline + stacked feature cards */}
-        <div className="shell grid items-center gap-10 pt-10 pb-12 lg:grid-cols-2 lg:gap-16">
+        <div className="shell grid overflow-x-clip items-center gap-10 pt-10 pb-12 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="font-logo max-w-lg text-4xl leading-[1.1] font-bold text-[#2a2926] italic sm:text-5xl">
               Every OTT app, one search. Find where to watch in India.

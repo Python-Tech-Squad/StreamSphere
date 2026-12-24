@@ -80,7 +80,7 @@ export function FeatureStack() {
 
   return (
     <div className="flex flex-col items-center select-none lg:items-end lg:pr-10">
-      <div className="relative h-[330px] w-[250px]">
+      <div className="relative h-[330px] w-[250px] -translate-x-9 sm:translate-x-0">
         {FEATURES.map(({ symbol, title, text }, i) => {
           const pos = order.indexOf(i);
           const isFront = pos === 0;
