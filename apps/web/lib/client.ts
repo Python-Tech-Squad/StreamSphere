@@ -8,7 +8,11 @@ export function getToken() {
     ?.split('=')[1];
 }
 export function setToken(token: string | null) {
-  document.cookie = token ? `ss_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax` : 'ss_token=; path=/; max-age=0';
+  // Secure: on the live (https) site the browser never sends the token over plain http.
+  const secure = location.protocol === 'https:' ? '; secure' : '';
+  document.cookie = token
+    ? `ss_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${secure}`
+    : `ss_token=; path=/; max-age=0; samesite=lax${secure}`;
 }
 
 /** Client-side fetch with auth. Throws Error(message) on failure. */

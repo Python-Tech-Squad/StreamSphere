@@ -51,6 +51,8 @@ class User(Base):
     name: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Role, default="USER", server_default="USER")
     created_at: Mapped[datetime] = mapped_column("createdAt", TS, default=utcnow)
+    # Login tokens issued before this moment are refused (set when a Google account takes over the email).
+    tokens_valid_after: Mapped[datetime | None] = mapped_column("tokensValidAfter", TS)
 
     preference: Mapped["UserPreference | None"] = relationship(back_populates="user", lazy="raise", cascade="all")
     subscriptions: Mapped[list["UserSubscription"]] = relationship(lazy="raise", cascade="all")

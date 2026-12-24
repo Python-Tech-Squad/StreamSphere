@@ -1,5 +1,7 @@
 """GET /me, PATCH /me/preferences, PUT /me/subscriptions (login required)."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictInt, StrictStr
 from sqlalchemy import delete, func, select
@@ -15,13 +17,16 @@ from ..serialize import iso, row
 router = APIRouter(prefix="/me", tags=["me"])
 
 
+Id = Annotated[StrictInt, Field(ge=1, le=2_147_483_647)]  # fits the database's integer columns
+
+
 class PreferencesIn(BaseModel):
-    languages: list[StrictStr] = Field(max_length=20)
-    genreIds: list[StrictInt] = Field(max_length=30)  # noqa: N815 (JSON field name)
+    languages: list[Annotated[StrictStr, Field(max_length=10)]] = Field(max_length=20)
+    genreIds: list[Id] = Field(max_length=30)  # noqa: N815 (JSON field name)
 
 
 class SubscriptionsIn(BaseModel):
-    providerIds: list[StrictInt] = Field(max_length=50)  # noqa: N815
+    providerIds: list[Id] = Field(max_length=50)  # noqa: N815
 
 
 @router.get("")

@@ -18,6 +18,8 @@ from .routers import admin, auth, catalog, me, watchlist
 from .sync.service import sync_service
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# httpx logs every request URL at INFO, and TMDB/OMDb keys travel in the query string: keep them out of the logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 DOCS = ("/api/docs", "/api/docs-json")
 # Secure HTTP headers (the same set the Helmet library adds in Node).

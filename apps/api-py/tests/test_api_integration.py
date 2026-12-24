@@ -158,6 +158,56 @@ async def test_rate_limits_sign_in(client):
     limiter.reset()
 
 
+async def test_rate_limit_ignores_a_fake_forwarded_for_header(client):
+    limiter.reset()
+    body = {"email": "test@example.com", "password": "wrong-pass"}
+    codes = [
+        (await client.post(f"{API}/auth/login", json=body, headers={"X-Forwarded-For": f"203.0.113.{i}"})).status_code
+        for i in range(11)
+    ]
+    assert codes[10] == 429
+    # Behind Render, Cloudflare's CF-Connecting-IP names the visitor, so another visitor has their own limit.
+    other = await client.post(f"{API}/auth/login", json=body, headers={"CF-Connecting-IP": "198.51.100.7"})
+    assert other.status_code == 401
+    limiter.reset()
+
+
+async def test_rejects_numbers_too_big_for_the_database(client):
+    assert (await client.get(f"{API}/search", params={"genre": 3_000_000_000})).status_code == 400
+    assert (await client.get(f"{API}/search", params={"page": 1001})).status_code == 400
+    assert (await client.get(f"{API}/search", params={"providers": "99999999999"})).status_code == 200
+    r = await client.put(f"{API}/me/subscriptions", json={"providerIds": [3_000_000_000]}, headers=auth())
+    assert r.status_code == 400
+
+
+async def test_google_link_signs_out_sessions_made_with_the_old_password(client, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.routers import auth as auth_routes
+
+    reg = await client.post(f"{API}/auth/register", json={"email": "victim@example.com", "password": "set-by-someone"})
+    old = {"Authorization": f"Bearer {reg.json()['token']}"}
+    assert (await client.get(f"{API}/me", headers=old)).status_code == 200
+
+    async def fake_verify(_token, _project):
+        return {
+            "sub": "google-uid-victim",
+            "email": "victim@example.com",
+            "email_verified": True,
+            "firebase": {"sign_in_provider": "google.com"},
+        }
+
+    monkeypatch.setattr(auth_routes, "get_settings", lambda: SimpleNamespace(firebase_project_id="demo"))
+    monkeypatch.setattr(auth_routes, "verify_firebase_id_token", fake_verify)
+    linked = await client.post(f"{API}/auth/google", json={"idToken": "x" * 40})
+    assert linked.status_code == 200
+    assert (await client.get(f"{API}/me", headers=old)).status_code == 401
+    new = {"Authorization": f"Bearer {linked.json()['token']}"}
+    assert (await client.get(f"{API}/me", headers=new)).json()["signIn"] == {"google": True, "password": False}
+    login = await client.post(f"{API}/auth/login", json={"email": "victim@example.com", "password": "set-by-someone"})
+    assert login.status_code == 401
+
+
 async def test_sends_security_headers(client):
     r = await client.get(f"{API}/genres")
     assert r.headers["x-content-type-options"] == "nosniff"

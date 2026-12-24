@@ -89,3 +89,9 @@ async def test_rejects_a_payload_changed_after_signing():
     forged = b64({"aud": P, "iss": f"https://securetoken.google.com/{P}", "sub": "admin", "iat": NOW, "exp": NOW + 60})
     with pytest.raises(TokenError, match="Bad signature"):
         await check(f"{h}.{forged}.{s}")
+
+
+async def test_rejects_a_token_whose_header_is_not_an_object():
+    # "W10" is base64 for "[]": a list must fail as a bad token, not crash the server.
+    with pytest.raises(TokenError):
+        await verify_firebase_id_token("W10.e30." + "x" * 20, P, now=NOW)

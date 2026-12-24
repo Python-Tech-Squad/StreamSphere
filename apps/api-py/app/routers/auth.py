@@ -6,14 +6,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
-from ..db import get_session
+from ..db import get_session, utcnow
 from ..firebase import TokenError, verify_firebase_id_token
 from ..models import User, UserPreference
 from ..ratelimit import AUTH_LIMIT, limiter
-from ..security import check_password, create_token, hash_password
+from ..security import DUMMY_HASH, check_password, create_token, hash_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -37,7 +38,7 @@ class RegisterIn(BaseModel):
 
 class LoginIn(BaseModel):
     email: Email
-    password: str
+    password: str = Field(max_length=1024)
 
 
 class GoogleIn(BaseModel):
@@ -62,7 +63,11 @@ async def register(request: Request, body: RegisterIn, db: AsyncSession = Depend
     user = User(email=email, name=body.name, password_hash=hash_password(body.password))
     user.preference = UserPreference(languages=[], genre_ids=[])
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as e:  # the same email registered twice at the same moment
+        await db.rollback()
+        raise HTTPException(409, "Email already registered") from e
     return _issue(user)
 
 
@@ -72,6 +77,8 @@ async def login(request: Request, body: LoginIn, db: AsyncSession = Depends(get_
     user = await _by(db, email=body.email.lower())
     if user and not user.password_hash:
         raise HTTPException(401, "This account uses Google sign-in. Continue with Google instead.")
+    if not user:
+        check_password(body.password, DUMMY_HASH)  # same time as a wrong password: does not reveal unknown emails
     if not user or not check_password(body.password, user.password_hash or ""):
         raise HTTPException(401, "Invalid credentials")  # same message either way: does not reveal which emails exist
     return _issue(user)
@@ -116,6 +123,8 @@ async def google(request: Request, body: GoogleIn, db: AsyncSession = Depends(ge
         by_email.google_uid = claims["sub"]
         by_email.password_hash = None
         by_email.avatar_url = avatar_url
+        # Sign out every session made with the old password: whoever set it keeps no access.
+        by_email.tokens_valid_after = utcnow()
         await db.commit()
         return _issue(by_email)
 
