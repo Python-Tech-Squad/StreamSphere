@@ -38,7 +38,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
       transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }}
       style={{ borderBottomWidth: 1, backdropFilter: solid ? 'saturate(160%) blur(14px)' : 'none' }}
     >
-      <div className="shell flex h-16 items-center gap-3 sm:gap-6">
+      <div className="shell flex h-16 items-center gap-2 sm:gap-6">
         <Link href="/" aria-label="StreamSphere home" className="shrink-0 transition-transform duration-150 ease-out active:scale-[0.97]">
           <Logo size={28} />
         </Link>
@@ -98,7 +98,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
             <Link href="/login" className="hidden text-sm font-bold text-muted transition hover:text-white sm:block">
               Sign in
             </Link>
-            <Link href="/register" className="btn-light px-4 py-2 text-sm">
+            <Link href="/register" className="btn-light px-3 py-2 text-sm max-[359px]:px-2.5 max-[359px]:text-xs sm:px-4">
               Get started
             </Link>
           </div>
