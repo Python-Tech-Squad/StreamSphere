@@ -7,7 +7,7 @@ from datetime import datetime
 import httpx
 import pytest
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import text, update
 
 from alembic import command
 from app.db import session_factory
@@ -85,6 +85,41 @@ async def test_searches_by_name_language_and_type(client):
     assert (await client.get(f"{API}/search?lang=hi")).json()["data"][0]["name"] == "Panchayat"
     assert (await client.get(f"{API}/search?type=SERIES")).json()["meta"]["total"] == 1
     assert (await client.get(f"{API}/search?limit=500")).status_code == 400
+
+
+async def test_filters_by_release_year(client):
+    async def names(**params):
+        r = await client.get(f"{API}/search", params=params)
+        assert r.status_code == 200
+        return [t["name"] for t in r.json()["data"]]
+
+    provider = (await client.get(f"{API}/providers")).json()[0]["id"]
+    genre = next(g["id"] for g in (await client.get(f"{API}/genres")).json() if g["name"] == "Thriller")
+    assert await names(year=2022) == ["Kantara"]
+    assert await names(year=2021) == [] and await names(year=2023) == []
+    # Genre, release year and platform together.
+    assert await names(year=2022, genre=genre, providers=provider) == ["Kantara"]
+    assert await names(year=2021, genre=genre, providers=provider) == []
+    for bad in ("abc", 1799, 2101):
+        assert (await client.get(f"{API}/search", params={"year": bad})).status_code == 400
+
+
+async def test_year_filter_includes_both_ends_of_the_year(client):
+    async def move_to(date):
+        async with session_factory()() as db:
+            await db.execute(update(Title).where(Title.id == state["title_id"]).values(release_date=date))
+            await db.commit()
+
+    async def total(year):
+        return (await client.get(f"{API}/search", params={"year": year, "lang": "kn"})).json()["meta"]["total"]
+
+    try:
+        await move_to(datetime(2022, 1, 1))
+        assert [await total(y) for y in (2021, 2022, 2023)] == [0, 1, 0]
+        await move_to(datetime(2022, 12, 31, 23, 59, 59))
+        assert [await total(y) for y in (2021, 2022, 2023)] == [0, 1, 0]
+    finally:
+        await move_to(datetime(2022, 9, 30))
 
 
 async def test_returns_title_detail_and_404_for_unknown_ids(client):

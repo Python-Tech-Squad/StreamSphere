@@ -46,6 +46,7 @@ async def search(
     providers: str | None = None,
     lang: str | None = Query(None, max_length=5),
     genre: int | None = Query(None, ge=1, le=INT32_MAX),
+    year: int | None = Query(None, ge=1800, le=2100),
     type: Literal["MOVIE", "SERIES"] | None = None,
     mine: str | None = None,
     sort: Literal["popular", "rating", "newest"] | None = None,
@@ -55,7 +56,7 @@ async def search(
     db: AsyncSession = Depends(get_session),
 ):
     p = catalog.SearchParams(
-        q=q, providers=_int_list(providers), lang=lang, genre=genre, type=type,
+        q=q, providers=_int_list(providers), lang=lang, genre=genre, year=year, type=type,
         mine=mine in ("true", "1"), sort=sort, page=page, limit=limit,
     )  # fmt: skip
     uid = user.sub if user else None

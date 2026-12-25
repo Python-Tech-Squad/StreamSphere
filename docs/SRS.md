@@ -14,24 +14,24 @@ StreamSphere is a web app that lets users search and browse movies and series ac
 
 ## 3. Functional requirements
 
-| ID   | Requirement                                                                                        | Priority | Release |
-| ---- | -------------------------------------------------------------------------------------------------- | -------- | ------- |
-| FR1  | Register and log in with email and password                                                        | Must     | v0.1    |
-| FR2  | Onboarding: choose subscribed services, languages, genres                                          | Must     | v0.1    |
-| FR3  | Search titles by name                                                                              | Must     | v0.1    |
-| FR4  | Filter by platform, language, genre, type; sort by popularity, rating, newest; "only my services"  | Must     | v0.1    |
-| FR5  | Title page: synopsis, cast and crew, rating, trailer, availability grouped by stream/free/rent/buy | Must     | v0.1    |
-| FR6  | "Watch now" link to the provider's watch page                                                      | Must     | v0.1    |
-| FR7  | Home feed: trending, new arrivals, on my services, top rated                                       | Must     | v0.1    |
-| FR8  | Watchlist with statuses Want / Watching / Watched                                                  | Must     | v0.1    |
-| FR9  | Daily catalog sync from TMDB plus admin-triggered sync                                             | Must     | v0.1    |
-| FR10 | Admin: sync logs and stats                                                                         | Must     | v0.1    |
-| FR11 | Alerts when a watchlist title arrives on or leaves a service                                       | Should   | v0.2    |
-| FR12 | Subscription optimizer (keep / pause recommendations)                                              | Should   | v0.2    |
-| FR13 | Personalized recommendations                                                                       | Should   | v0.2    |
-| FR14 | Google sign-in                                                                                     | Could    | v0.2    |
-| FR15 | Shared family watchlist                                                                            | Could    | v0.3    |
-| FR16 | Natural-language search                                                                            | Could    | v0.3    |
+| ID   | Requirement                                                                                                     | Priority | Release |
+| ---- | --------------------------------------------------------------------------------------------------------------- | -------- | ------- |
+| FR1  | Register and log in with email and password                                                                     | Must     | v0.1    |
+| FR2  | Onboarding: choose subscribed services, languages, genres                                                       | Must     | v0.1    |
+| FR3  | Search titles by name                                                                                           | Must     | v0.1    |
+| FR4  | Filter by platform, language, genre, release year, type; sort by popularity, rating, newest; "only my services" | Must     | v0.1    |
+| FR5  | Title page: synopsis, cast and crew, rating, trailer, availability grouped by stream/free/rent/buy              | Must     | v0.1    |
+| FR6  | "Watch now" link to the provider's watch page                                                                   | Must     | v0.1    |
+| FR7  | Home feed: trending, new arrivals, on my services, top rated                                                    | Must     | v0.1    |
+| FR8  | Watchlist with statuses Want / Watching / Watched                                                               | Must     | v0.1    |
+| FR9  | Daily catalog sync from TMDB plus admin-triggered sync                                                          | Must     | v0.1    |
+| FR10 | Admin: sync logs and stats                                                                                      | Must     | v0.1    |
+| FR11 | Alerts when a watchlist title arrives on or leaves a service                                                    | Should   | v0.2    |
+| FR12 | Subscription optimizer (keep / pause recommendations)                                                           | Should   | v0.2    |
+| FR13 | Personalized recommendations                                                                                    | Should   | v0.2    |
+| FR14 | Google sign-in                                                                                                  | Could    | v0.2    |
+| FR15 | Shared family watchlist                                                                                         | Could    | v0.3    |
+| FR16 | Natural-language search                                                                                         | Could    | v0.3    |
 
 ## 4. Non-functional requirements
 
