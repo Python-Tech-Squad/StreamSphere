@@ -1,7 +1,7 @@
 """Catalog queries: search, title details and the home feed."""
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import Select, and_, func, select
@@ -19,6 +19,7 @@ class SearchParams:
     providers: list[int] | None = None
     lang: str | None = None
     genre: int | None = None
+    year: int | None = None
     type: str | None = None
     mine: bool = False
     sort: str | None = None
@@ -80,6 +81,8 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
         where.append(Title.type == p.type)
     if p.genre:
         where.append(Title.genres.any(TitleGenre.genre_id == p.genre))
+    if p.year:  # a date range, not extract(year), so an index on releaseDate can be used
+        where += [Title.release_date >= datetime(p.year, 1, 1), Title.release_date < datetime(p.year + 1, 1, 1)]
     if p.mine or provider_ids:
         where.append(Title.availability.any(Availability.provider_id.in_(provider_ids)))
 

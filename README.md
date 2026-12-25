@@ -8,7 +8,7 @@
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.162-7FFF00?style=flat-square&logo=fastapi&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-7FFF00?style=flat-square&logo=nextdotjs&logoColor=7FFF00&labelColor=0b0b0c">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-7FFF00?style=flat-square&logo=postgresql&logoColor=7FFF00&labelColor=0b0b0c">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-54%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-56%20passing-7FFF00?style=flat-square&logo=pytest&logoColor=7FFF00&labelColor=0b0b0c">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-7FFF00?style=flat-square&labelColor=0b0b0c"></a>
 </p>
 
@@ -86,17 +86,17 @@ People in India pay for several streaming apps — Netflix, Prime Video, JioHots
 
 ## ✨ Features
 
-| Feature                 | What the user gets                                                                                     | How it works                                                                                                                                                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Universal search**    | Filters (platform, language, genre, type, _only my services_) and sorting (popular, top rated, newest) | Case-insensitive SQL search with a stable `id` tiebreaker. When results are few, titles are **imported live** from OMDb, TMDB and TVmaze, then the search runs again (waits at most 4.5 s). |
-| **Where to watch**      | Official app icons, offer type, _Included in your plan_                                                | `Availability` rows per title, provider, region and offer type; marked _owned_ when the provider is in the user's subscriptions.                                                            |
-| **Watchlist & history** | Want to watch / Watching / Watched, _Mark watched_, monthly timeline                                   | One row per user + title (upsert); `watchedAt` is stored only while the status is _Watched_.                                                                                                |
-| **Accounts**            | Email + password, _Continue with Google_                                                               | bcrypt hashes, JWT (HS256, 7 days); Google ID tokens verified with Google's public keys (RS256).                                                                                            |
-| **Personal feed**       | _New on your services_, rows in your languages                                                         | `GET /feed/home` builds each row with one query, personalised when signed in.                                                                                                               |
-| **Admin**               | Stats, _Run catalog sync_, sync history                                                                | Admin role checked in the database on every call; one sync at a time; each run logged.                                                                                                      |
-| **Nightly sync**        | Fresh data without anyone pressing a button                                                            | APScheduler job at 03:00 inside the API.                                                                                                                                                    |
-| **Premium UI**          | Dark green theme, smooth scrolling, transitions, skeletons, 404 / error pages                          | Server-rendered Next.js; AVIF/WebP images; effects pause off-screen; respects _reduce motion_.                                                                                              |
-| **Team card**           | Five members; hover shows each GitHub handle; the admin bar flips to the developer card                | React state + CSS 3D flip; click outside or <kbd>Esc</kbd> to flip back; keyboard accessible.                                                                                               |
+| Feature                 | What the user gets                                                                                           | How it works                                                                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Universal search**    | Filters (platform, language, genre, year, type, _only my services_) and sorting (popular, top rated, newest) | Case-insensitive SQL search with a stable `id` tiebreaker. When results are few, titles are **imported live** from OMDb, TMDB and TVmaze, then the search runs again (waits at most 4.5 s). |
+| **Where to watch**      | Official app icons, offer type, _Included in your plan_                                                      | `Availability` rows per title, provider, region and offer type; marked _owned_ when the provider is in the user's subscriptions.                                                            |
+| **Watchlist & history** | Want to watch / Watching / Watched, _Mark watched_, monthly timeline                                         | One row per user + title (upsert); `watchedAt` is stored only while the status is _Watched_.                                                                                                |
+| **Accounts**            | Email + password, _Continue with Google_                                                                     | bcrypt hashes, JWT (HS256, 7 days); Google ID tokens verified with Google's public keys (RS256).                                                                                            |
+| **Personal feed**       | _New on your services_, rows in your languages                                                               | `GET /feed/home` builds each row with one query, personalised when signed in.                                                                                                               |
+| **Admin**               | Stats, _Run catalog sync_, sync history                                                                      | Admin role checked in the database on every call; one sync at a time; each run logged.                                                                                                      |
+| **Nightly sync**        | Fresh data without anyone pressing a button                                                                  | APScheduler job at 03:00 inside the API.                                                                                                                                                    |
+| **Premium UI**          | Dark green theme, smooth scrolling, transitions, skeletons, 404 / error pages                                | Server-rendered Next.js; AVIF/WebP images; effects pause off-screen; respects _reduce motion_.                                                                                              |
+| **Team card**           | Five members; hover shows each GitHub handle; the admin bar flips to the developer card                      | React state + CSS 3D flip; click outside or <kbd>Esc</kbd> to flip back; keyboard accessible.                                                                                               |
 
 ---
 
@@ -302,7 +302,7 @@ Full contract: [ENV-CONTRACTS.md](ENV-CONTRACTS.md). Never commit `.env` files; 
 | `npm run sync`                         | Import / refresh the catalog                                 |
 | `npm run make-admin -- <email>`        | Give an account the ADMIN role                               |
 | `npm test`                             | 39 API unit tests (pytest)                                   |
-| `npm run test:int`                     | 15 API integration tests on the `streamsphere_test` database |
+| `npm run test:int`                     | 17 API integration tests on the `streamsphere_test` database |
 | `npm run lint` · `npm run format`      | ESLint + Ruff · Prettier + Ruff format                       |
 | `npm run typecheck` · `npm run build`  | TypeScript check · production build of the website           |
 | `npm run bench`                        | Load test of the running API                                 |
@@ -344,20 +344,20 @@ StreamSphere/
 
 Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (Swagger, hidden in production) · errors look like `{"statusCode": 404, "message": "Title not found", "error": "Not Found"}`.
 
-| Method             | Path                                    | Access   | Purpose                                                                    |
-| ------------------ | --------------------------------------- | -------- | -------------------------------------------------------------------------- |
-| `POST`             | `/auth/register` · `/auth/login`        | Public   | Create an account / sign in; returns `{ token, user }`                     |
-| `POST`             | `/auth/google`                          | Public   | Exchange a Google ID token for a StreamSphere token                        |
-| `GET`              | `/providers` · `/genres`                | Public   | OTT platforms · genres                                                     |
-| `GET`              | `/search`                               | Public*  | `q`, `type`, `lang`, `genre`, `providers`, `mine`, `sort`, `page`, `limit` |
-| `GET`              | `/titles/{id}`                          | Public*  | Details, offers, cast, similar titles, my watchlist status                 |
-| `GET`              | `/feed/home`                            | Public*  | Home page rows                                                             |
-| `GET`              | `/me`                                   | 🔒 User  | Profile, preferences, subscriptions                                        |
-| `PATCH` · `PUT`    | `/me/preferences` · `/me/subscriptions` | 🔒 User  | Save languages and genres · my platforms                                   |
-| `GET` · `POST`     | `/watchlist`                            | 🔒 User  | List · add or update                                                       |
-| `PATCH` · `DELETE` | `/watchlist/{titleId}`                  | 🔒 User  | Change status · remove                                                     |
-| `POST`             | `/admin/sync`                           | 🛡️ Admin | Start a catalog sync (202)                                                 |
-| `GET`              | `/admin/sync-logs` · `/admin/stats`     | 🛡️ Admin | Sync history · counts                                                      |
+| Method             | Path                                    | Access   | Purpose                                                                            |
+| ------------------ | --------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `POST`             | `/auth/register` · `/auth/login`        | Public   | Create an account / sign in; returns `{ token, user }`                             |
+| `POST`             | `/auth/google`                          | Public   | Exchange a Google ID token for a StreamSphere token                                |
+| `GET`              | `/providers` · `/genres`                | Public   | OTT platforms · genres                                                             |
+| `GET`              | `/search`                               | Public*  | `q`, `type`, `lang`, `genre`, `year`, `providers`, `mine`, `sort`, `page`, `limit` |
+| `GET`              | `/titles/{id}`                          | Public*  | Details, offers, cast, similar titles, my watchlist status                         |
+| `GET`              | `/feed/home`                            | Public*  | Home page rows                                                                     |
+| `GET`              | `/me`                                   | 🔒 User  | Profile, preferences, subscriptions                                                |
+| `PATCH` · `PUT`    | `/me/preferences` · `/me/subscriptions` | 🔒 User  | Save languages and genres · my platforms                                           |
+| `GET` · `POST`     | `/watchlist`                            | 🔒 User  | List · add or update                                                               |
+| `PATCH` · `DELETE` | `/watchlist/{titleId}`                  | 🔒 User  | Change status · remove                                                             |
+| `POST`             | `/admin/sync`                           | 🛡️ Admin | Start a catalog sync (202)                                                         |
+| `GET`              | `/admin/sync-logs` · `/admin/stats`     | 🛡️ Admin | Sync history · counts                                                              |
 
 <sub>* Public, but personalised when a token is sent. Full reference: [docs/api/v1](docs/api/v1/README.md).</sub>
 
@@ -381,7 +381,7 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 
 ## ✅ Quality
 
-- **54 automated tests** (pytest): 39 unit tests (settings, passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 15 integration tests against a real PostgreSQL database (auth, Google account linking, search, titles, feed, watchlist and history, admin, rate limits, input limits, security headers).
+- **56 automated tests** (pytest): 39 unit tests (settings, passwords, tokens, Google token verification, TVmaze and OMDb mapping) and 17 integration tests against a real PostgreSQL database (auth, Google account linking, search, titles, feed, watchlist and history, admin, rate limits, input limits, security headers).
 - **CI on every pull request** ([ci.yml](.github/workflows/ci.yml)):
   - `API (Python)`: Ruff lint, format check, pytest with a Postgres service, pip-audit.
   - `Web`: ESLint, Prettier, TypeScript, npm audit, production build.

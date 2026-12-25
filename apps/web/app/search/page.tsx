@@ -8,6 +8,8 @@ import { LANGS, type Paged, type ProviderLite, type TitleCard } from '@/lib/type
 
 type SP = Record<string, string | undefined>;
 
+const FIRST_YEAR = 1950; // oldest release year offered in the filter
+
 export default async function Search({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
@@ -18,6 +20,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
     getMe(),
   ]);
   const page = Number(sp.page ?? 1);
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => String(thisYear - i));
   const link = (patch: SP) => {
     const n = new URLSearchParams(qs);
     n.delete('page');
@@ -56,6 +60,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         />
         <Select name="lang" label="Language" value={sp.lang} options={Object.entries(LANGS)} />
         <Select name="genre" label="Genre" value={sp.genre} options={(genres ?? []).map((g) => [String(g.id), g.name])} />
+        <Select name="year" label="Year" value={sp.year} options={years.map((y) => [y, y])} />
         {me && (
           <label className="chip cursor-pointer has-[:checked]:chip-on">
             <input type="checkbox" name="mine" value="true" defaultChecked={sp.mine === 'true'} className="accent-primary" /> My services
