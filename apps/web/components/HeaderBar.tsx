@@ -40,7 +40,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
     >
       <div className="shell flex h-16 items-center gap-2 sm:gap-6">
         <Link href="/" aria-label="StreamSphere home" className="shrink-0 transition-transform duration-150 ease-out active:scale-[0.97]">
-          <Logo size={28} />
+          <Logo />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
