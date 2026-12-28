@@ -62,7 +62,7 @@ People in India pay for several streaming apps — Netflix, Prime Video, JioHots
 <table>
   <tr>
     <td width="50%"><img src="docs/guide-assets/01-home.png" alt="Home page"><p align="center"><sub><b>Home</b>: featured title and “Top 10 in India today”</sub></p></td>
-    <td width="50%"><img src="docs/guide-assets/03-search.png" alt="Search results"><p align="center"><sub><b>Search</b>: results imported live from OMDb, TMDB and TVmaze</sub></p></td>
+    <td width="50%"><img src="docs/guide-assets/03-search.png" alt="Browse and search page"><p align="center"><sub><b>Browse and search</b>: filter by app, language, genre or year</sub></p></td>
   </tr>
   <tr>
     <td><img src="docs/guide-assets/06-title-series.png" alt="Title page"><p align="center"><sub><b>Title page</b>: where to watch, ratings, cast, similar titles</sub></p></td>
