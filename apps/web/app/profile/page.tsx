@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Bookmark, CalendarDays, CheckCircle2, Clapperboard, Mail, PlayCircle, Settings2, Tv } from 'lucide-react';
-import { apiGetStatus, getMe } from '@/lib/api';
+import { apiGet, requireMe } from '@/lib/api';
 import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
 import { EmptyState } from '@/components/EmptyState';
+import { ServerWaking } from '@/components/ServerWaking';
 import { Avatar } from '@/components/Avatar';
 import type { ProviderLite, TitleCard } from '@/lib/types';
 
@@ -23,10 +23,9 @@ const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
 const since = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
 
 export default async function Profile() {
-  const me = await getMe();
-  if (!me) redirect('/login?next=/profile');
-  const { data } = await apiGetStatus<Item[]>('/watchlist');
-  const items = data ?? [];
+  const me = await requireMe('/profile');
+  const items = me && (await apiGet<Item[]>('/watchlist'));
+  if (!me || !items) return <ServerWaking />;
 
   const watched = items
     .filter((i) => i.status === 'WATCHED')

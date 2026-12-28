@@ -1,15 +1,15 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ShieldAlert } from 'lucide-react';
-import { apiGet, getMe } from '@/lib/api';
+import { apiGet, requireMe } from '@/lib/api';
 import { AdminPanel, type SyncLog } from '@/components/AdminPanel';
+import { ServerWaking } from '@/components/ServerWaking';
 
 export const metadata: Metadata = { title: 'Admin · StreamSphere' };
 
 export default async function Page() {
-  const me = await getMe();
-  if (!me) redirect('/login?next=/admin');
+  const me = await requireMe('/admin');
+  if (!me) return <ServerWaking />;
   if (me.role !== 'ADMIN') {
     return (
       <div className="shell flex min-h-[70vh] flex-col items-center justify-center gap-4 pt-24 text-center">
@@ -26,5 +26,6 @@ export default async function Page() {
     apiGet<{ titles: number; providers: number; users: number; syncRunning: boolean }>('/admin/stats'),
     apiGet<SyncLog[]>('/admin/sync-logs'),
   ]);
-  return <AdminPanel stats={stats ?? { titles: 0, providers: 0, users: 0, syncRunning: false }} logs={logs ?? []} />;
+  if (!stats || !logs) return <ServerWaking />;
+  return <AdminPanel stats={stats} logs={logs} />;
 }

@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { BadgeCheck, ExternalLink, Play, UserRound } from 'lucide-react';
-import { apiGet } from '@/lib/api';
+import { apiGetStatus, isDown } from '@/lib/api';
 import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
 import { WatchlistButton } from '@/components/WatchlistButton';
 import { ParallaxBackdrop } from '@/components/Parallax';
+import { ServerWaking } from '@/components/ServerWaking';
 import { LANGS, OFFER_LABEL, type TitleCard } from '@/lib/types';
 
 interface Detail {
@@ -33,7 +34,9 @@ type P = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { id } = await params;
-  const t = /^\d+$/.test(id) ? await apiGet<Detail>(`/titles/${id}`) : null;
+  if (!/^\d+$/.test(id)) return { title: 'Not found' };
+  const { data: t, status } = await apiGetStatus<Detail>(`/titles/${id}`);
+  if (isDown(status)) return {}; // keeps the site's default title
   return { title: t ? `${t.name} — where to watch | StreamSphere` : 'Not found' };
 }
 
@@ -42,7 +45,8 @@ const runtime = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : 
 export default async function TitlePage({ params }: P) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
-  const t = await apiGet<Detail>(`/titles/${id}`);
+  const { data: t, status } = await apiGetStatus<Detail>(`/titles/${id}`);
+  if (isDown(status)) return <ServerWaking />;
   if (!t) notFound();
   const crew = t.cast.filter((c) => c.role !== 'CAST');
   const cast = t.cast.filter((c) => c.role === 'CAST');

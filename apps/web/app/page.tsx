@@ -5,20 +5,14 @@ import { RankedRow, Row } from '@/components/TitleCard';
 import { Hero } from '@/components/Hero';
 import { FeatureBento, LanguageTiles, ProviderMarquee } from '@/components/HomeExtras';
 import { EmptyState } from '@/components/EmptyState';
+import { ServerWaking } from '@/components/ServerWaking';
 import type { ProviderLite, TitleCard } from '@/lib/types';
 
 type Feed = Record<'trending' | 'newArrivals' | 'onMyServices' | 'topRated', TitleCard[]>;
 
 export default async function Home() {
   const [feed, me, providers] = await Promise.all([apiGet<Feed>('/feed/home'), getMe(), apiGet<ProviderLite[]>('/providers')]);
-  if (!feed)
-    return (
-      <div className="shell pt-28">
-        <EmptyState figure="plug" label="A plug that stops short of its socket">
-          Couldn&apos;t reach the API. Is it running on port 4000?
-        </EmptyState>
-      </div>
-    );
+  if (!feed) return <ServerWaking />;
   if (!feed.trending.length)
     return (
       <div className="shell pt-28">

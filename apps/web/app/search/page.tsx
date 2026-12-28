@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
-import { apiGet, getMe } from '@/lib/api';
+import { apiGet, apiGetStatus, getMe, isDown } from '@/lib/api';
 import { Grid } from '@/components/TitleCard';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
+import { ServerWaking } from '@/components/ServerWaking';
 import { LANGS, type Paged, type ProviderLite, type TitleCard } from '@/lib/types';
 
 type SP = Record<string, string | undefined>;
@@ -13,12 +14,13 @@ const FIRST_YEAR = 1950; // oldest release year offered in the filter
 export default async function Search({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]);
-  const [res, providers, genres, me] = await Promise.all([
-    apiGet<Paged<TitleCard>>(`/search?${qs}`),
+  const [{ data: res, status }, providers, genres, me] = await Promise.all([
+    apiGetStatus<Paged<TitleCard>>(`/search?${qs}`),
     apiGet<ProviderLite[]>('/providers'),
     apiGet<{ id: number; name: string }[]>('/genres'),
     getMe(),
   ]);
+  if (isDown(status)) return <ServerWaking />;
   const page = Number(sp.page ?? 1);
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => String(thisYear - i));

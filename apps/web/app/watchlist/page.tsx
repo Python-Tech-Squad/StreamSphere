@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { apiGetStatus } from '@/lib/api';
+import { apiGetStatus, isDown } from '@/lib/api';
 import { ProviderLogo } from '@/components/TitleCard';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
+import { ServerWaking } from '@/components/ServerWaking';
 import { WatchlistItemActions } from '@/components/WatchlistItemActions';
 import type { ProviderLite } from '@/lib/types';
 
@@ -22,6 +23,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
   const status = TABS.some(([v]) => v === raw) ? raw! : 'WANT';
   const { data: items, status: code } = await apiGetStatus<Item[]>(`/watchlist?status=${status}`);
   if (code === 401) redirect('/login?next=/watchlist');
+  if (isDown(code)) return <ServerWaking />;
   if (!items) {
     return (
       <div className="shell pt-24">
