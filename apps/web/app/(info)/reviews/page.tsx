@@ -15,14 +15,22 @@ export default async function ReviewsPage() {
       <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1fr_30rem]">
         <header>
           <ParticleTitle lines={['How did', 'we do?']} />
-          <p className="mt-7 max-w-lg text-lg leading-relaxed text-[#c9c9d1] sm:text-xl">
+          <p className="rise-in mt-7 max-w-lg text-lg leading-relaxed text-[#c9c9d1] sm:text-xl">
             {people} Each account can leave one review, good or bad.
           </p>
-          {data.average !== null && <RatingBars average={data.average} count={data.count} ratings={data.ratings} />}
+          {data.average !== null && (
+            <div className="rise-in">
+              <RatingBars average={data.average} count={data.count} ratings={data.ratings} />
+            </div>
+          )}
         </header>
-        <ReviewForm key={data.mine?.id ?? 'new'} mine={data.mine} signedIn={!!me} />
+        <div className="rise-in">
+          <ReviewForm key={data.mine?.id ?? 'new'} mine={data.mine} signedIn={!!me} />
+        </div>
       </div>
-      <ReviewList reviews={data.reviews} mineId={data.mine?.id} isAdmin={me?.role === 'ADMIN'} />
+      <div className="rise-in">
+        <ReviewList reviews={data.reviews} mineId={data.mine?.id} isAdmin={me?.role === 'ADMIN'} />
+      </div>
     </div>
   );
 }

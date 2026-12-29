@@ -22,14 +22,14 @@ export function InfoPage({ title, intro, updated, figure, short, children }: Pro
       <header className="flex items-center justify-between gap-10 pt-12 pb-14 sm:pt-16">
         <div>
           <ParticleTitle lines={title} />
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-[#c9c9d1] sm:text-xl">{intro}</p>
-          {updated && <p className="mt-3 text-[15px] text-muted">Last updated {updated}</p>}
+          <p className="rise-in mt-7 max-w-xl text-lg leading-relaxed text-[#c9c9d1] sm:text-xl">{intro}</p>
+          {updated && <p className="rise-in mt-3 text-[15px] text-muted">Last updated {updated}</p>}
         </div>
         <InfoFigure {...figure} />
       </header>
 
       {short && (
-        <section aria-labelledby="in-short" className="mb-6 rounded-[2rem] bg-surface-2 p-6 sm:p-9">
+        <section aria-labelledby="in-short" className="rise-in mb-6 rounded-[2rem] bg-surface-2 p-6 sm:p-9">
           <h2 id="in-short" className="text-xl font-bold">
             In short
           </h2>
@@ -44,7 +44,7 @@ export function InfoPage({ title, intro, updated, figure, short, children }: Pro
         </section>
       )}
 
-      <div className="divide-y divide-line">{children}</div>
+      <div className="rise-in divide-y divide-line">{children}</div>
     </article>
   );
 }
