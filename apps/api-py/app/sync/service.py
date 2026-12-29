@@ -5,6 +5,7 @@ import logging
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import delete, func, select
@@ -22,6 +23,7 @@ log = logging.getLogger("sync")
 
 OFFER_MAP = {"flatrate": "FLATRATE", "free": "FREE", "ads": "ADS", "rent": "RENT", "buy": "BUY"}
 LIVE_IMPORTS_PER_MIN = 20  # each live import is about 10-16 upstream calls
+CATCH_UP_AFTER = timedelta(hours=25)  # a nightly sync is overdue after this
 INDIAN_LANGS = ["hi", "ta", "te", "ml", "kn", "bn", "mr"]
 
 
@@ -55,6 +57,17 @@ class SyncService:
             await self.run()
         except Exception as e:  # noqa: BLE001
             log.error("Sync failed: %s", e)
+
+    async def catch_up(self) -> None:
+        """Runs the sync if the nightly one was missed, e.g. because free hosting had put the API to sleep at 03:00.
+        Does nothing on a catalog that was never synced: the first import is started by hand."""
+        async with session_factory()() as db:
+            last = await db.scalar(
+                select(func.max(SyncLog.finished_at)).where(SyncLog.job.like("catalog:%"), SyncLog.status == "SUCCESS")
+            )
+        if last and utcnow() - last > CATCH_UP_AFTER:
+            log.info("Last successful sync finished %s UTC; catching up", last)
+            await self.run_safely()
 
     async def run(self, pages: int | None = None) -> dict[str, int]:
         """Runs each source in CATALOG_SOURCES (default "tmdb,tvmaze"), each recorded as its own SyncLog row.

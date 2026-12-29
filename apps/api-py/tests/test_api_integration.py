@@ -2,18 +2,19 @@
 
 import asyncio
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import httpx
 import pytest
 from alembic.config import Config
-from sqlalchemy import text, update
+from sqlalchemy import delete, text, update
 
 from alembic import command
-from app.db import session_factory
+from app.db import session_factory, utcnow
 from app.main import app
-from app.models import Availability, Genre, Provider, Title, TitleGenre
+from app.models import Availability, Genre, Provider, SyncLog, Title, TitleGenre
 from app.ratelimit import limiter
+from app.sync.service import sync_service
 
 pytestmark = [
     pytest.mark.integration,
@@ -247,3 +248,29 @@ async def test_sends_security_headers(client):
     r = await client.get(f"{API}/genres")
     assert r.headers["x-content-type-options"] == "nosniff"
     assert "default-src 'self'" in r.headers["content-security-policy"]
+
+
+@pytest.mark.parametrize(
+    ("logs", "runs"),
+    [
+        ([], 0),  # never synced: the first import is started by hand
+        ([("SUCCESS", 2)], 0),
+        ([("SUCCESS", 48)], 1),
+        ([("SUCCESS", 48), ("FAILED", 2)], 1),
+        ([("SUCCESS", 48), ("SUCCESS", 2)], 0),
+    ],
+)
+async def test_catches_up_only_when_the_nightly_sync_was_missed(client, monkeypatch, logs, runs):
+    calls = []
+
+    async def fake_sync():
+        calls.append(1)
+
+    monkeypatch.setattr(sync_service, "run_safely", fake_sync)
+    async with session_factory()() as db:
+        await db.execute(delete(SyncLog))
+        for status, hours in logs:
+            db.add(SyncLog(job="catalog:tvmaze", status=status, finished_at=utcnow() - timedelta(hours=hours)))
+        await db.commit()
+    await sync_service.catch_up()
+    assert len(calls) == runs
