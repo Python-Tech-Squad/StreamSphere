@@ -3,6 +3,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -21,6 +22,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 # httpx logs every request URL at INFO, and TMDB/OMDb keys travel in the query string: keep them out of the logs.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+CATCH_UP_DELAY = timedelta(seconds=30)
 DOCS = ("/api/docs", "/api/docs-json")
 # Secure HTTP headers (the same set the Helmet library adds in Node).
 SECURITY_HEADERS = {
@@ -47,6 +49,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if get_settings().scheduler_enabled:
         # Nightly catalog sync at 03:00 server time.
         scheduler.add_job(sync_service.run_safely, CronTrigger(hour=3, minute=0), id="nightly-sync")
+        # If the API was asleep at that time, catch up shortly after it starts (not at once, so first visitors come first).
+        scheduler.add_job(sync_service.catch_up, "date", run_date=datetime.now().astimezone() + CATCH_UP_DELAY, id="catch-up")
         scheduler.start()
     yield
     if scheduler.running:
