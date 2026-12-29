@@ -179,6 +179,16 @@ class WatchlistItem(Base):
     title: Mapped[Title] = relationship(lazy="raise")
 
 
+class Review(Base):
+    __tablename__ = "Review"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column("userId", ForeignKey("User.id", ondelete="CASCADE"), unique=True)
+    rating: Mapped[int] = mapped_column(Integer)  # 1 to 5
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column("createdAt", TS, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column("updatedAt", TS, default=utcnow, onupdate=utcnow)
+
+
 class SyncLog(Base):
     __tablename__ = "SyncLog"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

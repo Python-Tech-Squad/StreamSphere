@@ -354,6 +354,9 @@ Base URL `http://localhost:4000/api/v1` · interactive docs at **`/api/docs`** (
 | `GET`              | `/feed/home`                            | Public*  | Home page rows                                                                     |
 | `GET`              | `/me`                                   | 🔒 User  | Profile, preferences, subscriptions                                                |
 | `PATCH` · `PUT`    | `/me/preferences` · `/me/subscriptions` | 🔒 User  | Save languages and genres · my platforms                                           |
+| `DELETE`           | `/me`                                   | 🔒 User  | Delete my account and all its data                                                 |
+| `GET`              | `/reviews`                              | –        | Public reviews, average rating and number of accounts                              |
+| `PUT` · `DELETE`   | `/reviews` · `/reviews/:id`             | 🔒 User  | Save my review · remove it (admins: any)                                           |
 | `GET` · `POST`     | `/watchlist`                            | 🔒 User  | List · add or update                                                               |
 | `PATCH` · `DELETE` | `/watchlist/{titleId}`                  | 🔒 User  | Change status · remove                                                             |
 | `POST`             | `/admin/sync`                           | 🛡️ Admin | Start a catalog sync (202)                                                         |
