@@ -57,7 +57,7 @@ export function InfoFigure({ figure, label }: { figure: Name; label: string }) {
   }, [figure]);
 
   return (
-    <div ref={wrap} className="pointer-events-none hidden shrink-0 sm:block">
+    <div ref={wrap} className="rise-in pointer-events-none hidden shrink-0 sm:block">
       <F theme="dark" intensity={0.7} label={label} className="w-[clamp(10rem,26vw,26rem)]" />
     </div>
   );
