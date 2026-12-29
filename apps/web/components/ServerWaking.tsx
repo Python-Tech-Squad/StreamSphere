@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { EmptyState } from './EmptyState';
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 const EVERY_MS = 5000;
 const MAX_TRIES = 15;
 
@@ -13,6 +14,11 @@ export function ServerWaking() {
   const [pending, startTransition] = useTransition();
   const [tries, setTries] = useState(0);
   const gaveUp = tries >= MAX_TRIES;
+
+  // The website's own requests did not wake the sleeping API on Render, but a direct one does, so the browser sends it.
+  useEffect(() => {
+    if (!gaveUp) fetch(`${API}/health`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+  }, [gaveUp]);
 
   useEffect(() => {
     if (pending || gaveUp) return;
