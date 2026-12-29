@@ -1,8 +1,8 @@
-"""GET /me, PATCH /me/preferences, PUT /me/subscriptions (login required)."""
+"""GET and DELETE /me, PATCH /me/preferences, PUT /me/subscriptions (login required)."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, StrictInt, StrictStr
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -50,6 +50,14 @@ async def me(u: JwtUser = Depends(current_user), db: AsyncSession = Depends(get_
         "signIn": {"google": bool(user.google_uid), "password": bool(user.password_hash)},
         "subscriptions": [row(s.provider) for s in user.subscriptions],
     }
+
+
+@router.delete("", status_code=204)
+async def delete_account(u: JwtUser = Depends(current_user), db: AsyncSession = Depends(get_session)):
+    """Deletes the account; the database removes its preferences, services, watchlist and review with it."""
+    await db.execute(delete(User).where(User.id == u.sub))
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.patch("/preferences")

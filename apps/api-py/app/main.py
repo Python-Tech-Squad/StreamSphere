@@ -15,7 +15,7 @@ from .config import get_settings
 from .db import get_engine
 from .errors import install_error_handlers
 from .ratelimit import limiter
-from .routers import admin, auth, catalog, me, watchlist
+from .routers import admin, auth, catalog, me, reviews, watchlist
 from .sync.service import sync_service
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -90,7 +90,7 @@ def create_app() -> FastAPI:
         """For the host's health check and keep-awake pings; does not touch the database."""
         return {"status": "ok"}
 
-    for module in (auth, catalog, me, watchlist, admin):
+    for module in (auth, catalog, me, watchlist, reviews, admin):
         api.include_router(module.router)
     app.include_router(api)
     return app

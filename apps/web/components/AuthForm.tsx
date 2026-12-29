@@ -172,6 +172,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             {isLogin ? 'Create an account' : 'Sign in'}
           </Link>
         </p>
+        <p className="mt-4 text-center text-xs font-medium text-muted">
+          By continuing you agree to the{' '}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-text">
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-text">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </motion.div>
     </div>
   );

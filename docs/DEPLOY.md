@@ -87,6 +87,15 @@ To keep it awake, create a free job at [cron-job.org](https://cron-job.org) that
 ran only 3 to 4 times a day, and most of its requests got an error from the sleeping server instead of waking it. One
 service running all month uses about 744 of the 750 free hours.
 
+## 8. Get found on Google
+
+1. In [Google Search Console](https://search.google.com/search-console) add a **URL prefix** property with the website's
+   address, and choose **HTML tag**. Copy only the code inside `content="…"`.
+2. In Vercel add it as `GOOGLE_SITE_VERIFICATION` (Production) and redeploy. Then press **Verify**.
+3. Under **Sitemaps** submit `sitemap.xml`. Under **URL inspection** enter the home page and press **Request indexing**.
+
+If the website's address changes, update `apps/web/lib/site.ts`.
+
 ## Troubleshooting
 
 | Problem                                           | Fix                                                                            |

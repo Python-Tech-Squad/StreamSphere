@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { apiGet, apiGetStatus, getMe, isDown } from '@/lib/api';
@@ -10,6 +11,11 @@ import { LANGS, type Paged, type ProviderLite, type TitleCard } from '@/lib/type
 type SP = Record<string, string | undefined>;
 
 const FIRST_YEAR = 1950; // oldest release year offered in the filter
+
+export const metadata: Metadata = {
+  title: 'Browse movies and series · StreamSphere',
+  description: 'Filter movies and series by streaming app, language, genre and year, and see where to watch them in India.',
+};
 
 export default async function Search({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;

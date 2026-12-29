@@ -37,7 +37,14 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!/^\d+$/.test(id)) return { title: 'Not found' };
   const { data: t, status } = await apiGetStatus<Detail>(`/titles/${id}`);
   if (isDown(status)) return {}; // keeps the site's default title
-  return { title: t ? `${t.name} — where to watch | StreamSphere` : 'Not found' };
+  if (!t) return { title: 'Not found' };
+  const year = t.releaseDate ? ` (${new Date(t.releaseDate).getUTCFullYear()})` : '';
+  const apps = [...new Set(t.availability.map((a) => a.provider.name))].slice(0, 3).join(', ');
+  const about = [apps && `Listed on ${apps} in India.`, t.overview].filter(Boolean).join(' ');
+  return {
+    title: `${t.name}${year}: where to watch in India | StreamSphere`,
+    description: about.length > 160 ? `${about.slice(0, 157).trimEnd()}…` : about || undefined,
+  };
 }
 
 const runtime = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);

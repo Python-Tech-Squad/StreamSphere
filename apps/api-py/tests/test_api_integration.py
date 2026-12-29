@@ -7,12 +7,12 @@ from datetime import datetime, timedelta
 import httpx
 import pytest
 from alembic.config import Config
-from sqlalchemy import delete, text, update
+from sqlalchemy import delete, func, select, text, update
 
 from alembic import command
 from app.db import session_factory, utcnow
 from app.main import app
-from app.models import Availability, Genre, Provider, SyncLog, Title, TitleGenre
+from app.models import Availability, Genre, Provider, Review, SyncLog, Title, TitleGenre, User, UserPreference, WatchlistItem
 from app.ratelimit import limiter
 from app.sync.service import sync_service
 
@@ -248,6 +248,61 @@ async def test_sends_security_headers(client):
     r = await client.get(f"{API}/genres")
     assert r.headers["x-content-type-options"] == "nosniff"
     assert "default-src 'self'" in r.headers["content-security-policy"]
+
+
+async def new_user(client, email, name=None):
+    limiter.reset()
+    r = await client.post(f"{API}/auth/register", json={"email": email, "password": "long-enough-1", "name": name})
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+async def test_reviews_are_public_one_per_user_and_hide_private_details(client):
+    asha = await new_user(client, "asha@example.com", "Asha Rao")
+    ravi = await new_user(client, "ravi@example.com")
+    empty = (await client.get(f"{API}/reviews")).json()
+    assert (empty["count"], empty["average"], empty["reviews"], empty["mine"]) == (0, None, [], None)
+
+    assert (await client.put(f"{API}/reviews", json={"rating": 5, "text": "Great"})).status_code == 401
+    for bad in ({"rating": 0, "text": "Great"}, {"rating": 6, "text": "Great"}, {"rating": 5, "text": "    "}, {"rating": 5}):
+        assert (await client.put(f"{API}/reviews", headers=asha, json=bad)).status_code == 400
+    await client.put(f"{API}/reviews", headers=asha, json={"rating": 2, "text": "First try"})
+    await client.put(f"{API}/reviews", headers=asha, json={"rating": 4, "text": " Useful "})  # replaces the first
+    await client.put(f"{API}/reviews", headers=ravi, json={"rating": 5, "text": "Nice work"})
+
+    r = await client.get(f"{API}/reviews", headers=asha)
+    body = r.json()
+    assert (body["count"], body["average"]) == (2, 4.5)
+    assert body["ratings"] == {"1": 0, "2": 0, "3": 0, "4": 1, "5": 1}
+    assert body["users"] >= 2
+    assert body["mine"]["text"] == "Useful"
+    assert [x["name"] for x in body["reviews"]] == ["StreamSphere user", "Asha"]
+    assert "@example.com" not in r.text and "Rao" not in r.text
+
+    # Only the author or an admin can remove a review.
+    url = f"{API}/reviews/{body['mine']['id']}"
+    assert (await client.delete(url, headers=ravi)).status_code == 404
+    async with session_factory()() as db:
+        await db.execute(update(User).where(User.email == "ravi@example.com").values(role="ADMIN"))
+        await db.commit()
+    assert (await client.delete(url, headers=ravi)).status_code == 204
+    assert (await client.get(f"{API}/reviews")).json()["count"] == 1
+
+
+async def test_deleting_an_account_removes_all_its_data(client):
+    h = await new_user(client, "gone@example.com", "Gone")
+    user_id = (await client.get(f"{API}/me", headers=h)).json()["id"]
+    provider = (await client.get(f"{API}/providers")).json()[0]["id"]
+    await client.put(f"{API}/me/subscriptions", headers=h, json={"providerIds": [provider]})
+    await client.post(f"{API}/watchlist", headers=h, json={"titleId": state["title_id"]})
+    await client.put(f"{API}/reviews", headers=h, json={"rating": 3, "text": "Bye bye"})
+
+    assert (await client.delete(f"{API}/me")).status_code == 401
+    assert (await client.delete(f"{API}/me", headers=h)).status_code == 204
+    assert (await client.get(f"{API}/me", headers=h)).status_code == 401
+    async with session_factory()() as db:
+        assert await db.get(User, user_id) is None
+        for model in (Review, WatchlistItem, UserPreference):
+            assert await db.scalar(select(func.count()).select_from(model).where(model.user_id == user_id)) == 0
 
 
 @pytest.mark.parametrize(

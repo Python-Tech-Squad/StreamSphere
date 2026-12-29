@@ -5,6 +5,7 @@ import { apiGet, requireMe } from '@/lib/api';
 import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
 import { EmptyState } from '@/components/EmptyState';
 import { ServerWaking } from '@/components/ServerWaking';
+import { DeleteAccount } from '@/components/DeleteAccount';
 import { Avatar } from '@/components/Avatar';
 import type { ProviderLite, TitleCard } from '@/lib/types';
 
@@ -191,6 +192,8 @@ export default async function Profile() {
           <Row eyebrow="Saved for later" title="Up next" items={want.map((i) => i.title)} href="/watchlist?status=WANT" />
         </div>
       )}
+
+      <DeleteAccount />
     </div>
   );
 }
