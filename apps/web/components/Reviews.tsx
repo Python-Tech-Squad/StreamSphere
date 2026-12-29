@@ -110,7 +110,7 @@ export function ReviewForm({ mine, signedIn }: { mine: Reviews['mine']; signedIn
             <label
               key={n}
               onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(n)}
-              className="cursor-pointer rounded-2xl p-2 transition-transform duration-150 ease-out active:scale-90 has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              className="cursor-pointer rounded-2xl p-2 max-[359px]:p-1.5 transition-transform duration-150 ease-out active:scale-90 has-focus-visible:outline-2 has-focus-visible:outline-primary"
             >
               <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} className="sr-only" />
               <span className="sr-only">{`${n} ${n === 1 ? 'star' : 'stars'}, ${WORDS[n]}`}</span>
@@ -118,7 +118,7 @@ export function ReviewForm({ mine, signedIn }: { mine: Reviews['mine']; signedIn
                 aria-hidden
                 strokeWidth={1.5}
                 style={{ transitionDelay: `${shown ? (n - 1) * 25 : 0}ms` }}
-                className={`size-10 transition-colors duration-200 sm:size-12 ${n <= shown ? 'fill-gold text-gold' : 'fill-transparent text-white/30'}`}
+                className={`size-10 transition-colors duration-200 max-[359px]:size-8 sm:size-12 ${n <= shown ? 'fill-gold text-gold' : 'fill-transparent text-white/30'}`}
               />
             </label>
           ))}

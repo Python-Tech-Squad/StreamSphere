@@ -79,8 +79,8 @@ export function FeatureStack() {
   const frontIdx = order[0];
 
   return (
-    <div className="flex flex-col items-center select-none lg:items-end lg:pr-10">
-      <div className="relative h-[330px] w-[250px] -translate-x-9 sm:translate-x-0">
+    <div className="flex flex-col items-center select-none lg:items-end lg:pr-[92px]">
+      <div className="relative h-[330px] w-[250px] -translate-x-9 max-[359px]:scale-[0.85] sm:translate-x-0">
         {FEATURES.map(({ symbol, title, text }, i) => {
           const pos = order.indexOf(i);
           const isFront = pos === 0;
@@ -125,7 +125,7 @@ export function FeatureStack() {
           );
         })}
       </div>
-      <p className="mt-5 flex items-center gap-2" aria-live="polite">
+      <p className="mt-20 max-[359px]:mt-12 flex items-center gap-2" aria-live="polite">
         <span className="sr-only">
           Feature {frontIdx + 1} of {FEATURES.length}
         </span>

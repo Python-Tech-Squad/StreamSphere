@@ -6,10 +6,10 @@ export const metadata: Metadata = { title: 'Terms of Use · StreamSphere' };
 export default function Terms() {
   return (
     <InfoPage
-      title="Terms of Use"
+      title={['Terms', 'of Use']}
       intro="By using StreamSphere you agree to these terms."
       updated="30 December 2026"
-      figure={{ figure: 'cabinet', label: 'A filing cabinet' }}
+      figure={{ figure: 'cabinet', label: 'A server rack' }}
       short={[
         'We help you find where to watch. We do not show any video.',
         'Details can be wrong. Check the app before you pay.',

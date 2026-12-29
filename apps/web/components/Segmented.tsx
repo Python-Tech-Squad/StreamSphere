@@ -7,7 +7,7 @@ export function Segmented({ id, items }: { id: string; items: { href: string; la
   return (
     <div className="inline-flex rounded-full border border-line bg-surface-2 p-1">
       {items.map((it) => (
-        <Link key={it.href} href={it.href} scroll={false} className="relative rounded-full px-4 py-1.5 text-sm font-bold">
+        <Link key={it.href} href={it.href} scroll={false} className="relative rounded-full px-4 py-1.5 text-sm font-bold max-[359px]:px-3">
           {it.active && (
             <motion.span
               layoutId={`seg-${id}`}

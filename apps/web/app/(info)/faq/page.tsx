@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function Faq() {
   return (
     <InfoPage
-      title="Questions, answered"
+      title={['Questions,', 'answered']}
       intro="What StreamSphere does, what it does not do, and where its data comes from."
       figure={{ figure: 'dish', label: 'A satellite dish' }}
     >

@@ -68,7 +68,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
         >
           <Search className="size-[18px]" />
         </Link>
-        <form action="/search" className="ml-auto hidden sm:block" role="search">
+        <form action="/search" className="ml-auto hidden min-w-0 sm:block" role="search">
           <motion.label
             animate={{ width: focus ? 340 : 240 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
@@ -88,7 +88,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
 
         {user ? (
           <div className="flex items-center gap-1">
-            <IconLink href="/watchlist" label="Watchlist" className="md:hidden">
+            <IconLink href="/watchlist" label="Watchlist" className="max-[359px]:hidden md:hidden">
               <Bookmark className="size-[18px]" />
             </IconLink>
             <ProfileMenu user={user} onLogout={logout} />

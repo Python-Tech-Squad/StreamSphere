@@ -108,7 +108,7 @@ export function FeatureBento() {
           transition={{ delay: n * 0.08, duration: 0.6, ease: EASE }}
           className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-line bg-gradient-to-b from-surface-2 to-surface p-6"
         >
-          <Fig theme="dark" intensity={0.7} className="mx-auto h-44 w-44" label={title} />
+          <Fig theme="dark" intensity={0.7} className="mx-auto w-[clamp(10rem,68%,20rem)] max-w-full" label={title} />
           <h3 className="mt-2 text-xl font-extrabold tracking-tight">{title}</h3>
           <p className="mt-2 flex-1 font-medium leading-relaxed text-muted">{body}</p>
           <Link href={href} className="mt-5 inline-flex items-center gap-1 text-sm font-extrabold text-primary-text">
