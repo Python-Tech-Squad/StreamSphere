@@ -15,7 +15,7 @@ export function ProviderMarquee({ providers }: { providers: ProviderLite[] }) {
   if (list.length < 4) return null;
   return (
     <section className="mb-12 border-y border-line bg-surface/60 py-5" aria-label="Supported services">
-      <div className="shell mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Every service. One search.</div>
+      <div className="shell mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-muted">Streaming services you can search</div>
       <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
         <div className="animate-marquee flex w-max gap-3">
           {[...list, ...list].map((p, n) => (
@@ -74,7 +74,7 @@ export function LanguageTiles() {
 const FEATURES = [
   {
     Fig: Loupe,
-    title: 'Search every platform at once',
+    title: 'Search many apps at once',
     body: 'Netflix, Prime Video, Hotstar, SonyLIV, Zee5 and dozens more in a single search.',
     href: '/search',
     cta: 'Start searching',

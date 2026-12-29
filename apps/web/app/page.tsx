@@ -6,9 +6,13 @@ import { Hero } from '@/components/Hero';
 import { FeatureBento, LanguageTiles, ProviderMarquee } from '@/components/HomeExtras';
 import { EmptyState } from '@/components/EmptyState';
 import { ServerWaking } from '@/components/ServerWaking';
+import { SITE } from '@/lib/site';
 import type { ProviderLite, TitleCard } from '@/lib/types';
 
 type Feed = Record<'trending' | 'newArrivals' | 'onMyServices' | 'topRated', TitleCard[]>;
+
+/** Tells Google the name to show for the site in its results. */
+const SITE_NAME = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'StreamSphere', url: `${SITE}/` };
 
 export default async function Home() {
   const [feed, me, providers] = await Promise.all([apiGet<Feed>('/feed/home'), getMe(), apiGet<ProviderLite[]>('/providers')]);
@@ -25,6 +29,7 @@ export default async function Home() {
   const featured = feed.onMyServices.length >= 3 ? feed.onMyServices : feed.trending;
   return (
     <>
+      <script type="application/ld+json">{JSON.stringify(SITE_NAME)}</script>
       <Hero items={featured} />
       <div className="relative z-10 -mt-6">
         {me && !me.subscriptions.length && (

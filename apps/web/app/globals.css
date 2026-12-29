@@ -247,3 +247,21 @@ summary,
     animation: none;
   }
 }
+
+/* FAQ answers open and close smoothly; browsers without these features open them at once. */
+.faq {
+  interpolate-size: allow-keywords;
+}
+.faq::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms ease-out,
+    content-visibility 280ms allow-discrete;
+}
+.faq[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}

@@ -40,10 +40,20 @@ const COLUMNS: { title: string; links: L[] }[] = [
     ],
   },
   {
+    title: 'Help & policies',
+    links: [
+      { label: 'FAQ', href: '/faq' },
+      { label: 'Reviews', href: '/reviews' },
+      { label: 'Terms of Use', href: '/terms' },
+      { label: 'Privacy Policy', href: '/privacy' },
+    ],
+  },
+  {
     title: 'Data sources',
     links: [
       { label: 'TMDB', href: 'https://www.themoviedb.org', external: true },
       { label: 'TVmaze', href: 'https://www.tvmaze.com', external: true },
+      { label: 'OMDb', href: 'https://www.omdbapi.com', external: true },
       { label: 'JustWatch', href: 'https://www.justwatch.com', external: true },
     ],
   },
@@ -167,10 +177,10 @@ export function Footer() {
         <div className="shell grid overflow-x-clip items-center gap-10 pt-10 pb-12 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="font-logo max-w-lg text-4xl leading-[1.1] font-bold text-[#2a2926] italic sm:text-5xl">
-              Every OTT app, one search. Find where to watch in India.
+              30+ streaming apps, one search. Find where to watch in India.
             </p>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-[#6b6962]">
-              One place for every streaming service in India — with your watchlist and watch history alongside.
+              Search once to see which apps list a title, with your watchlist and watch history alongside.
             </p>
           </div>
           <FeatureStack />
@@ -183,7 +193,7 @@ export function Footer() {
           </div>
 
           {/* Link columns */}
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:pl-14">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3 lg:pl-14">
             {COLUMNS.map((c) => (
               <div key={c.title}>
                 <h2 className="text-[17px] font-bold tracking-[-0.02em]">{c.title}</h2>
@@ -197,7 +207,7 @@ export function Footer() {
               </div>
             ))}
 
-            <div className="col-span-2 sm:col-span-4">
+            <div className="col-span-2 sm:col-span-3">
               <h2 className="text-[17px] font-bold tracking-[-0.02em]">Languages</h2>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {Object.entries(LANGS).map(([code, name]) => (
