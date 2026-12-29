@@ -209,7 +209,7 @@ export function RankedRow({ title, items }: { title: string; items: T[] }) {
             <div key={t.id} className="flex shrink-0 snap-start items-end">
               <span
                 aria-hidden
-                className="-mr-2 select-none text-[120px] font-extrabold leading-[0.8] tracking-tighter text-transparent sm:text-[150px]"
+                className="-mr-2 mb-10 select-none text-[120px] font-extrabold leading-[0.8] tracking-tighter text-transparent sm:text-[150px]"
                 style={{ WebkitTextStroke: '2px rgba(255,255,255,0.35)' }}
               >
                 {i + 1}

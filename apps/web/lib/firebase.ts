@@ -21,18 +21,31 @@ export function getFirebaseApp(): FirebaseApp | null {
   return getApps().length ? getApp() : initializeApp(firebaseConfig);
 }
 
+export const hasAnalytics = isFirebaseConfigured && Boolean(firebaseConfig.measurementId);
+
 let analytics: Promise<Analytics | null> | null = null;
 
-/** Starts Google Analytics for Firebase in the browser only, if supported and a measurement ID is set. */
-export function initAnalytics(): Promise<Analytics | null> {
-  if (typeof window === 'undefined') return Promise.resolve(null);
-  analytics ??= (async () => {
-    const app = getFirebaseApp();
-    if (!app || !firebaseConfig.measurementId) return null;
-    const { getAnalytics, isSupported } = await import('firebase/analytics');
-    return (await isSupported()) ? getAnalytics(app) : null;
-  })();
-  return analytics;
+/** Starts Google Analytics for Firebase after the visitor agrees; turns it off and removes its cookies when they do not. */
+export async function setAnalytics(on: boolean) {
+  try {
+    if (on) {
+      analytics ??= (async () => {
+        const app = getFirebaseApp();
+        const { getAnalytics, isSupported } = await import('firebase/analytics');
+        return app && (await isSupported()) ? getAnalytics(app) : null;
+      })();
+    }
+    const running = await analytics;
+    if (running) (await import('firebase/analytics')).setAnalyticsCollectionEnabled(running, on);
+  } catch (e) {
+    console.warn('Firebase Analytics not started:', e);
+  }
+  if (on) return;
+  // Google sets its cookies on the widest domain the browser allows, so try each parent domain.
+  const parts = location.hostname.split('.');
+  const domains = ['', ...parts.map((_, n) => `; domain=${parts.slice(n).join('.')}`)];
+  for (const name of document.cookie.split('; ').map((c) => c.split('=')[0]))
+    if (name.startsWith('_ga')) for (const d of domains) document.cookie = `${name}=; path=/; max-age=0${d}`;
 }
 
 /** Opens the Google sign-in popup via Firebase Auth and returns a Firebase ID token for the API to verify. */

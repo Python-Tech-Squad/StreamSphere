@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CookieSettings } from '@/components/CookieConsent';
 import { A, InfoPage, REPO, Section } from '@/components/InfoPage';
 
 export const metadata: Metadata = { title: 'Privacy Policy · StreamSphere' };
@@ -6,7 +7,7 @@ export const metadata: Metadata = { title: 'Privacy Policy · StreamSphere' };
 export default function Privacy() {
   return (
     <InfoPage
-      title="Privacy Policy"
+      title={['Privacy', 'Policy']}
       intro="What we store, why we store it, and how to remove it."
       updated="30 December 2026"
       figure={{ figure: 'padlock', label: 'A padlock' }}
@@ -40,11 +41,14 @@ export default function Privacy() {
             <strong>ss_token</strong> keeps you signed in for up to 7 days.
           </li>
           <li>
-            <strong>Google Analytics for Firebase</strong> sets its own cookies and tells us how the site is used, such as pages viewed,
-            device type and approximate location. You can block it with your browser or{' '}
-            <A href="https://tools.google.com/dlpage/gaoptout">Google&apos;s opt-out add-on</A>.
+            <strong>Google Analytics for Firebase</strong> runs only if you accept it. It then sets its own cookies and tells us how the
+            site is used, such as pages viewed, device type and approximate location.
+          </li>
+          <li>
+            <strong>Your cookie choice</strong> is saved in your browser, so we do not ask on every visit.
           </li>
         </ul>
+        <CookieSettings />
       </Section>
       <Section title="Services that handle data for us">
         <ul>
@@ -52,7 +56,7 @@ export default function Privacy() {
             Vercel hosts the website, Render hosts the API and Neon hosts the database. They can process technical data such as your IP
             address.
           </li>
-          <li>Google provides sign-in and analytics.</li>
+          <li>Google provides sign-in, and analytics if you accept it.</li>
           <li>
             Some images load from the servers of our data sources, which can then see your IP address. The words you search for can be sent
             to TVmaze, OMDb and TMDB to find titles, without your name or email.

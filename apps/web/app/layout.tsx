@@ -4,7 +4,7 @@ import { Toaster } from 'sonner';
 import './globals.css';
 import { Header } from '@/components/Header';
 import { SmoothScroll } from '@/components/SmoothScroll';
-import { FirebaseAnalytics } from '@/components/FirebaseAnalytics';
+import { CookieConsent } from '@/components/CookieConsent';
 import { ScrollFx } from '@/components/ScrollFx';
 import { Footer } from '@/components/Footer';
 import { SITE } from '@/lib/site';
@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   alternates: { canonical: './' }, // each page's own address, without filters
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+  authors: [{ name: 'Priyanshu Gupta', url: 'https://www.linkedin.com/in/priyanshu-gupta-dev' }],
+  creator: 'Priyanshu Gupta',
+  publisher: 'Python Tech Squad',
   openGraph: { siteName: 'StreamSphere', type: 'website', locale: 'en_IN' },
   twitter: { card: 'summary_large_image' },
   title: 'StreamSphere: find where to watch movies and series in India',
@@ -36,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="pb-20">{children}</main>
           <Footer />
         </SmoothScroll>
-        <FirebaseAnalytics />
+        <CookieConsent />
         <Toaster
           theme="dark"
           position="bottom-center"
