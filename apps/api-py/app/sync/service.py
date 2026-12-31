@@ -8,13 +8,13 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import get_settings
 from ..db import session_factory, utcnow
-from ..models import Availability, Credit, Genre, Person, Provider, SyncLog, Title, TitleGenre
+from ..models import Availability, Credit, Genre, Person, Provider, SyncLog, Title, TitleGenre, WatchlistItem
 from .clients import IMG, TmdbClient, TvmazeClient, pool
 from .omdb import OmdbClient, OmdbLimitError, OmdbSync
 from .tvmaze import TvmazeSync, parse_date, same_year
@@ -34,6 +34,21 @@ def _sources() -> list[str]:
 def _tmdb() -> TmdbClient:
     s = get_settings()
     return TmdbClient(s.tmdb_api_key, s.tmdb_base_url)
+
+
+async def _join_titles(db: AsyncSession, keep: Title, drop: Title) -> None:
+    """Moves saved watchlist entries and outside ids from `drop` to `keep`, then deletes `drop`."""
+    saved = select(WatchlistItem.user_id).where(WatchlistItem.title_id == keep.id)
+    await db.execute(
+        update(WatchlistItem)
+        .where(WatchlistItem.title_id == drop.id, WatchlistItem.user_id.not_in(saved))
+        .values(title_id=keep.id)
+        .execution_options(synchronize_session=False)
+    )
+    ids = {k: getattr(drop, k) for k in ("imdb_id", "tvmaze_id") if getattr(keep, k) is None}
+    await db.execute(delete(Title).where(Title.id == drop.id))
+    for k, v in ids.items():
+        setattr(keep, k, v)
 
 
 class SyncService:
@@ -144,7 +159,33 @@ class SyncService:
                     log.info("%d/%d", done, len(found))
 
             await pool(found, 6, one)
-            return done
+            return done + await self._move_to_tmdb(tmdb, region)
+
+    async def _move_to_tmdb(self, tmdb: TmdbClient, region: str, q: str | None = None, limit: int = 500) -> int:
+        """Looks up titles that only OMDb gave us on TMDB by IMDb id, so each becomes (or joins) the TMDB title, which
+        knows the streaming apps. The id also finds copies whose name or year differs between the two."""
+        where = [Title.imdb_id.is_not(None), Title.tmdb_id.is_(None)]
+        if q:
+            where.append(Title.name.icontains(q, autoescape=True))
+        async with session_factory()() as db:
+            query = select(Title.imdb_id, Title.type).where(*where).order_by(Title.popularity.desc()).limit(limit)
+            rows = (await db.execute(query)).all()
+        moved = 0
+
+        async def one(t: tuple[str, str]) -> None:
+            nonlocal moved
+            imdb_id, kind = t
+            try:
+                res = await tmdb.get(f"/find/{imdb_id}", {"external_source": "imdb_id"})
+                hits = res.get("movie_results" if kind == "MOVIE" else "tv_results") or []
+                if hits:
+                    await self._sync_details(tmdb, hits[0]["id"], kind, region, imdb_id)
+                    moved += 1
+            except Exception as e:  # noqa: BLE001 - one bad title must not stop the run
+                log.warning("TMDB lookup of %s failed: %s", imdb_id, e)
+
+        await pool([tuple(r) for r in rows], 4, one)
+        return moved
 
     # ---------- live import (search) ----------
 
@@ -235,6 +276,7 @@ class SyncService:
                     log.warning("TMDB %s %s: %s", h[1], h[0], e)
 
             await pool(hits, 4, one)
+            await self._move_to_tmdb(tmdb, region, q, 8)
 
     async def _prepare_tmdb(self, region: str) -> None:
         async with _tmdb() as tmdb:
@@ -310,9 +352,10 @@ class SyncService:
         await pool(jobs, 6, one)
         return list(found)
 
-    async def _sync_details(self, tmdb: TmdbClient, tmdb_id: int, kind: str, region: str) -> None:
+    async def _sync_details(self, tmdb: TmdbClient, tmdb_id: int, kind: str, region: str, imdb_id: str | None = None) -> None:
         d = await tmdb.get(
-            f"/{'movie' if kind == 'MOVIE' else 'tv'}/{tmdb_id}", {"append_to_response": "credits,videos,watch/providers"}
+            f"/{'movie' if kind == 'MOVIE' else 'tv'}/{tmdb_id}",
+            {"append_to_response": "credits,videos,watch/providers,external_ids"},
         )
         trailer = next(
             (
@@ -333,6 +376,7 @@ class SyncService:
             "release_date": parse_date(d.get("release_date") or d.get("first_air_date")),
             "runtime": runtime,
             "rating": d.get("vote_average") if (d.get("vote_count") or 0) > 20 else None,
+            "votes": d.get("vote_count") or 0,
             "popularity": d.get("popularity") or 0,
             "poster_url": f"{IMG}w342{d['poster_path']}" if d.get("poster_path") else None,
             "backdrop_url": f"{IMG}w1280{d['backdrop_path']}" if d.get("backdrop_path") else None,
@@ -340,6 +384,8 @@ class SyncService:
             "watch_link": (wp or {}).get("link"),
             "details_synced": True,
         }
+        if imdb_id:  # the id that led here, in case TMDB's own details leave it out
+            d["external_ids"] = {**(d.get("external_ids") or {}), "imdb_id": imdb_id}
         async with session_factory()() as db:
             await self._save_details(db, tmdb_id, kind, region, data, d, wp)
             await db.commit()
@@ -347,27 +393,40 @@ class SyncService:
     async def _save_details(
         self, db: AsyncSession, tmdb_id: int, kind: str, region: str, data: dict, d: dict, wp: dict | None
     ) -> None:
-        # Adopt a series TVmaze imported earlier (same name and premiere year) instead of duplicating it.
-        if kind == "SERIES" and not await db.scalar(select(Title.id).where(Title.tmdb_id == tmdb_id, Title.type == kind)):
-            twin = await db.scalar(
-                select(Title)
-                .where(
-                    Title.tmdb_id.is_(None),
-                    Title.type == kind,
-                    func.lower(Title.name) == data["name"].lower(),
-                    same_year(Title.release_date, data["release_date"]),
-                )
-                .limit(1)
+        # The same title from OMDb or TVmaze: matched by IMDb id, or by name and year unless the IMDb ids differ.
+        # It becomes this title instead of a second copy; when both were imported already, they are joined.
+        imdb_id = (d.get("external_ids") or {}).get("imdb_id") or None
+        known = await db.scalar(select(Title).where(Title.tmdb_id == tmdb_id, Title.type == kind))
+        same_name = and_(func.lower(Title.name) == data["name"].lower(), same_year(Title.release_date, data["release_date"]))
+        if imdb_id:
+            same_name = and_(same_name, Title.imdb_id.is_(None))
+        twin = await db.scalar(
+            select(Title)
+            .where(
+                Title.tmdb_id.is_(None), Title.type == kind, or_(Title.imdb_id == imdb_id, same_name) if imdb_id else same_name
             )
-            if twin:
-                twin.tmdb_id = tmdb_id
-                await db.flush()
+            .order_by(Title.imdb_id.is_(None))
+            .limit(1)
+        )
+        if twin and known:
+            await _join_titles(db, known, twin)
+        elif twin:
+            twin.tmdb_id = tmdb_id
+        await db.flush()
+        if imdb_id and not await db.scalar(select(Title.id).where(Title.imdb_id == imdb_id)):
+            data = {**data, "imdb_id": imdb_id}
         title_id = await db.scalar(
             insert(Title)
             .values(tmdb_id=tmdb_id, type=kind, **data)
             .on_conflict_do_update(
                 index_elements=[Title.tmdb_id, Title.type],
-                set_={getattr(Title, k): v for k, v in data.items()} | {Title.updated_at: utcnow()},
+                # TMDB wins, but where it has nothing, what another source gave stays.
+                set_={
+                    getattr(Title, k): v
+                    for k, v in data.items()
+                    if v is not None or k not in ("poster_url", "overview", "runtime")
+                }
+                | {Title.updated_at: utcnow()},
             )
             .returning(Title.id)
         )
