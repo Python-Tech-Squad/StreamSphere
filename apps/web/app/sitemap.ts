@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     throw error; // keeps the last good copy
   });
   return [
-    ...['', '/search', '/faq', '/reviews', '/terms', '/privacy'].map((path) => ({ url: SITE + path })),
+    ...['', '/search', '/tonight', '/faq', '/reviews', '/terms', '/privacy'].map((path) => ({ url: SITE + path })),
     ...[...ids].map((id) => ({ url: `${SITE}/title/${id}` })),
   ];
 }

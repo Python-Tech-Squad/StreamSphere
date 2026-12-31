@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { apiGet, apiGetStatus, getMe, isDown } from '@/lib/api';
 import { Grid } from '@/components/TitleCard';
+import { SearchBox } from '@/components/SearchBox';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
 import { ServerWaking } from '@/components/ServerWaking';
@@ -54,6 +55,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   return (
     <div className="shell pt-24">
       <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{sp.q ? <>Results for “{sp.q}”</> : 'Browse'}</h1>
+      {/* The header has no room for a text field on phones. */}
+      <SearchBox key={sp.q} initial={sp.q} className="mt-5 sm:hidden" />
 
       <form className="mt-6 flex flex-wrap items-center gap-3" aria-label="Filters">
         {sp.q && <input type="hidden" name="q" value={sp.q} />}
