@@ -1,10 +1,10 @@
 'use client';
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Info, Play } from 'lucide-react';
 import type { TitleCard } from '@/lib/types';
+import { HoverLink } from './HoverLink';
 import { ProviderLogo, Rating } from './TitleCard';
 
 const DURATION = 7000;
@@ -81,8 +81,8 @@ export function Hero({ items }: { items: TitleCard[] }) {
             key={t.id}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.55, ease: EASE }}
+            exit={{ opacity: 0, y: -8, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.3, ease: EASE }}
             className="max-w-2xl"
           >
             <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] backdrop-blur">
@@ -104,16 +104,18 @@ export function Hero({ items }: { items: TitleCard[] }) {
             {t.overview && (
               <p className="mt-4 line-clamp-3 max-w-xl text-base font-medium leading-relaxed text-white/80 sm:text-lg">{t.overview}</p>
             )}
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href={`/title/${t.id}`} className="btn-light px-6 py-3 text-base">
-                <Play className="size-5 fill-current" /> Where to watch
-              </Link>
-              <Link href={`/title/${t.id}`} className="btn-ghost px-6 py-3 text-base">
-                <Info className="size-5" /> Details
-              </Link>
-            </div>
           </motion.div>
         </AnimatePresence>
+
+        {/* Outside the change above, so the buttons never vanish while a slide turns. */}
+        <div className="mt-7 flex flex-wrap gap-3">
+          <HoverLink href={`/title/${t.id}`} className="btn-light px-6 py-3 text-base">
+            <Play className="size-5 fill-current" /> Where to watch
+          </HoverLink>
+          <HoverLink href={`/title/${t.id}`} className="btn-ghost px-6 py-3 text-base">
+            <Info className="size-5" /> Details
+          </HoverLink>
+        </div>
 
         <div className="mt-10 flex items-center gap-4">
           <div className="flex flex-1 gap-2" role="tablist" aria-label="Choose slide">

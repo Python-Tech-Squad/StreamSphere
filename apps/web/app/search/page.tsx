@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Form from 'next/form';
 import Link from 'next/link';
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { apiGet, apiGetStatus, getMe, isDown } from '@/lib/api';
 import { Grid } from '@/components/TitleCard';
 import { SearchBox } from '@/components/SearchBox';
+import { FormPending, LinkPending } from '@/components/Pending';
 import { Segmented } from '@/components/Segmented';
 import { EmptyState } from '@/components/EmptyState';
 import { ServerWaking } from '@/components/ServerWaking';
@@ -28,7 +30,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
     getMe(),
   ]);
   if (isDown(status)) return <ServerWaking />;
-  const page = Number(sp.page ?? 1);
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: thisYear - FIRST_YEAR + 1 }, (_, i) => String(thisYear - i));
   const link = (patch: SP) => {
@@ -38,7 +40,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
       if (v) n.set(k, v);
       else n.delete(k);
     }
-    return `/search?${n}`;
+    return n.size ? `/search?${n}` : '/search';
   };
   const active = Object.entries(sp).filter(([k, v]) => v && !['q', 'page', 'sort', 'type'].includes(k));
   const label = (k: string, v: string) =>
@@ -58,7 +60,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
       {/* The header has no room for a text field on phones. */}
       <SearchBox key={sp.q} initial={sp.q} className="mt-5 sm:hidden" />
 
-      <form className="mt-6 flex flex-wrap items-center gap-3" aria-label="Filters">
+      <Form action="/search" key={`${qs}`} className="mt-6 flex flex-wrap items-center gap-3" aria-label="Filters">
         {sp.q && <input type="hidden" name="q" value={sp.q} />}
         {sp.type && <input type="hidden" name="type" value={sp.type} />}
         {sp.sort && <input type="hidden" name="sort" value={sp.sort} />}
@@ -78,7 +80,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
           </label>
         )}
         <button className="btn-primary py-2">Apply</button>
-      </form>
+        <FormPending />
+      </Form>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <Segmented
@@ -103,16 +106,16 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
         <div className="mt-4 flex flex-wrap gap-2">
           {active.map(([k, v]) => (
             <Link key={k} href={link({ [k]: undefined })} className="chip chip-on">
-              {label(k, v!)} <X className="size-3.5" />
+              {label(k, v!)} <X className="size-3.5" /> <LinkPending />
             </Link>
           ))}
           <Link href={sp.q ? `/search?q=${encodeURIComponent(sp.q)}` : '/search'} className="chip">
-            Clear all
+            Clear all <LinkPending />
           </Link>
         </div>
       )}
 
-      <section className="mt-8">
+      <section className="results mt-8">
         {!res ? (
           <EmptyState figure="plug" label="A plug that stops short of its socket">
             Search is unavailable right now.
@@ -129,13 +132,13 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
             )}
             <div className="mt-10 flex justify-center gap-3">
               {page > 1 && (
-                <Link className="btn-ghost" href={`${link({})}&page=${page - 1}`}>
-                  ← Previous
+                <Link className="btn-ghost" href={link({ page: page > 2 ? String(page - 1) : undefined })}>
+                  ← Previous <LinkPending />
                 </Link>
               )}
               {page * res.meta.limit < res.meta.total && (
-                <Link className="btn-light" href={`${link({})}&page=${page + 1}`}>
-                  Next page →
+                <Link className="btn-light" href={link({ page: String(page + 1) })}>
+                  Next page → <LinkPending />
                 </Link>
               )}
             </div>

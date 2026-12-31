@@ -1,11 +1,12 @@
 'use client';
 import { Logo } from './Logo';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { motion, useMotionValueEvent, useScroll } from 'motion/react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { Bookmark, Search } from 'lucide-react';
 import { ProfileMenu } from './ProfileMenu';
+import { HoverLink } from './HoverLink';
 import { SearchBox } from './SearchBox';
 import { setToken } from '@/lib/client';
 
@@ -19,9 +20,13 @@ const NAV = [
 export function HeaderBar({ user }: { user: { name: string; email: string; avatarUrl: string | null; isAdmin: boolean } | null }) {
   const path = usePathname();
   const router = useRouter();
-  const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
-  useMotionValueEvent(scrollY, 'change', (y) => setSolid(y > 24));
+  useEffect(() => {
+    const check = () => setSolid(window.scrollY > 24);
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
 
   const logout = () => {
     setToken(null);
@@ -48,7 +53,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
           {NAV.filter((n) => !n.auth || user).map((n) => {
             const active = n.href === '/' ? path === '/' : path.startsWith(n.href);
             return (
-              <Link key={n.href} href={n.href} className="relative rounded-full px-4 py-2 text-sm font-bold">
+              <HoverLink key={n.href} href={n.href} className="relative rounded-full px-4 py-2 text-sm font-bold">
                 {active && (
                   <motion.span
                     layoutId="nav-pill"
@@ -57,7 +62,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
                   />
                 )}
                 <span className={`relative ${active ? 'text-white' : 'text-muted hover:text-white'}`}>{n.label}</span>
-              </Link>
+              </HoverLink>
             );
           })}
         </nav>
@@ -69,7 +74,9 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
         >
           <Search className="size-[18px]" />
         </Link>
-        <SearchBox compact className="ml-auto hidden min-w-0 sm:block" />
+        <Suspense fallback={<SearchBox compact className={FIELD} />}>
+          <HeaderSearch />
+        </Suspense>
 
         {user ? (
           <div className="flex items-center gap-1">
@@ -91,6 +98,15 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
       </div>
     </motion.header>
   );
+}
+
+const FIELD = 'ml-auto hidden min-w-0 sm:block';
+
+/** Shows what the results page is searching for. */
+function HeaderSearch() {
+  const params = useSearchParams();
+  const q = usePathname() === '/search' ? (params.get('q') ?? '') : '';
+  return <SearchBox key={q} initial={q} compact className={FIELD} />;
 }
 
 function IconLink({

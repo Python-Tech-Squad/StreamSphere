@@ -44,7 +44,7 @@ export default async function Watchlist({ searchParams }: { searchParams: Promis
         {!items.length ? (
           <EmptyState figure="basket" label="An empty shopping basket">
             Nothing here yet.{' '}
-            <Link href="/search" className="text-primary-text">
+            <Link href="/search" className="whitespace-nowrap text-primary-text">
               Find something to watch →
             </Link>
           </EmptyState>

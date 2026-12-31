@@ -58,7 +58,7 @@ export function ParticleTitle({ lines }: { lines: [string, string] }) {
       const ht = Math.ceil(box.height + bleed.y * 2);
       c.width = w * dpr;
       c.height = ht * dpr;
-      Object.assign(c.style, { left: `${-bleed.x}px`, top: `${-bleed.y}px`, width: `${w}px`, height: `${ht}px` });
+      Object.assign(c.style, { display: 'block', left: `${-bleed.x}px`, top: `${-bleed.y}px`, width: `${w}px`, height: `${ht}px` });
 
       groups = [...h.querySelectorAll<HTMLElement>('[data-line]')].map((el, line) => {
         const css = getComputedStyle(el);
@@ -82,7 +82,9 @@ export function ParticleTitle({ lines }: { lines: [string, string] }) {
             if (data[(Math.floor(y * dpr) * c.width + Math.floor(x * dpr)) * 4 + 3] < 128) continue;
             const angle = Math.random() * Math.PI * 2;
             const far = intro ? 40 + Math.random() * 220 : 0;
-            out.push(x + Math.cos(angle) * far, y + Math.sin(angle) * far * 0.6, 0, 0, x, y);
+            // Never below the title, where the intro text stands.
+            const fromY = Math.min(y + Math.sin(angle) * far * 0.6, Math.max(y, box.height + bleed.y));
+            out.push(x + Math.cos(angle) * far, fromY, 0, 0, x, y);
           }
         const p = new Float32Array(out);
         const old = from?.groups[line]?.p;
@@ -232,7 +234,7 @@ export function ParticleTitle({ lines }: { lines: [string, string] }) {
           {lines[1]}
         </span>
       </h1>
-      <canvas ref={canvas} aria-hidden className="pointer-events-none absolute" />
+      <canvas ref={canvas} aria-hidden className="pointer-events-none absolute hidden" />
     </div>
   );
 }

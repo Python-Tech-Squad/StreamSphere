@@ -74,16 +74,9 @@ export default async function TitlePage({ params }: P) {
     t.genres.length && ['Genres', t.genres.map((g) => g.name).join(', ')],
     ['Type', isSeries ? 'Series' : 'Movie'],
   ].filter(Boolean) as [string, string][];
-  // Ratings come from whichever source supplied this title's data.
-  const ratingSource = t.tmdbId
-    ? {
-        name: 'TMDB',
-        logo: 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.themoviedb.org&size=128',
-      }
-    : {
-        name: 'TVmaze',
-        logo: 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://www.tvmaze.com&size=128',
-      };
+  // Ratings come from whichever source supplied this title's data; OMDb passes on IMDb's.
+  const [ratedBy, site] = t.tmdbId ? ['TMDB', 'www.themoviedb.org'] : t.tvmazeId ? ['TVmaze', 'www.tvmaze.com'] : ['IMDb', 'www.imdb.com'];
+  const ratingLogo = `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${site}&size=128`;
 
   return (
     <article>
@@ -138,10 +131,10 @@ export default async function TitlePage({ params }: P) {
 
       <section className="shell -mt-2 mb-14 grid gap-4 lg:grid-cols-3">
         {/* Where to watch */}
-        <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7 lg:col-span-2">
+        <div className="rounded-[1.75rem] border border-line bg-surface p-5 sm:p-7 lg:col-span-2 lg:self-start">
           <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Where to watch</h2>
           {t.availability.length ? (
-            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            <ul className={`mt-5 grid gap-2.5 ${t.availability.length > 1 ? 'sm:grid-cols-2' : ''}`}>
               {t.availability.map((a) => {
                 const body = (
                   <>
@@ -190,13 +183,13 @@ export default async function TitlePage({ params }: P) {
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Ratings</h2>
             {t.rating != null ? (
               <div className="mt-4 flex items-center gap-4">
-                <ProviderLogo p={{ name: ratingSource.name, logoUrl: ratingSource.logo }} size={44} />
+                <ProviderLogo p={{ name: ratedBy, logoUrl: ratingLogo }} size={44} />
                 <div>
                   <p className="text-3xl font-extrabold tabular-nums tracking-tight">
                     {t.rating.toFixed(1)}
                     <span className="text-lg text-muted">/10</span>
                   </p>
-                  <p className="text-sm font-bold text-muted">{ratingSource.name} users</p>
+                  <p className="text-sm font-bold text-muted">{ratedBy} users</p>
                 </div>
                 <div className="ml-auto hidden h-2 w-24 overflow-hidden rounded-full bg-surface-3 sm:block" aria-hidden>
                   <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, t.rating * 10)}%` }} />

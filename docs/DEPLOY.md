@@ -53,7 +53,8 @@ It ends with `… titles copied`. It replaces Neon's movies, series, platforms, 
 ## 4. Vercel: the website
 
 1. **Add New → Project** → import `Python-Tech-Squad/StreamSphere`.
-2. **Root Directory:** `apps/web`. Framework: Next.js (detected).
+2. **Root Directory:** `apps/web`. Framework: Next.js (detected). `apps/web/vercel.json` runs the pages in Singapore, next to
+   the API and the database; if you move those, change it too.
 3. **Environment Variables:** `NEXT_PUBLIC_API_URL` = `https://<your-service>.onrender.com/api/v1`, plus every
    `NEXT_PUBLIC_FIREBASE_*` value from `apps/web/.env.local`.
 4. **Deploy**, then copy the site address (for example `https://streamsphere-xyz.vercel.app`).

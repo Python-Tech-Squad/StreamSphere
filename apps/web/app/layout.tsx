@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SmoothScroll>
           <ScrollFx />
           <Header />
-          <main className="pb-20">{children}</main>
+          <main className="min-h-svh pb-20">{children}</main>
           <Footer />
         </SmoothScroll>
         <CookieConsent />
