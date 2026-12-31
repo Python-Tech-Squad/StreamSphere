@@ -13,7 +13,7 @@ export function InfoTabs() {
   const path = usePathname();
   return (
     <nav aria-label="Help and policies">
-      <Segmented id="info" items={TABS.map((t) => ({ ...t, active: path === t.href }))} />
+      <Segmented preload id="info" items={TABS.map((t) => ({ ...t, active: path === t.href }))} />
     </nav>
   );
 }
