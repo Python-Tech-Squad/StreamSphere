@@ -2,17 +2,18 @@
 
 import asyncio
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from alembic.config import Config
 from sqlalchemy import select, text
 
 from alembic import command
-from app.catalog import SearchParams, home, list_providers, search
-from app.db import get_engine, session_factory
-from app.models import Provider, Title, User, WatchlistItem
+from app.catalog import SearchParams, home, list_genres, list_providers, search, suggest
+from app.db import get_engine, session_factory, utcnow
+from app.models import Availability, Genre, Provider, Title, TitleGenre, User, UserSubscription, WatchlistItem
 from app.sync.service import sync_service
+from app.sync.tvmaze import TvmazeSync
 
 pytestmark = [
     pytest.mark.integration,
@@ -167,6 +168,78 @@ async def test_migration_joins_existing_copies(db):
 
 
 async def test_closed_services_are_not_offered(db):
-    db.add(Provider(name="ALTT", priority=2))
+    altt = Provider(name="ALTT", priority=2)
+    show = Title(type="SERIES", name="Gandii Baat", language="hi")
+    show.availability = [Availability(provider=altt, region="IN", offer_type="FLATRATE")]
+    db.add(show)
     await db.commit()
     assert [p["name"] for p in await list_providers(db)] == ["Netflix"]
+    assert (await search(db, SearchParams(q="Gandii")))["data"][0]["providers"] == []
+
+
+async def test_migration_joins_renamed_services(db):
+    db.add_all(
+        [
+            Provider(id=20, name="JioHotstar", priority=7),
+            Provider(id=21, name="Disney+", priority=500, tvmaze_id=287),
+            Provider(id=22, name="JioCinema", priority=500),
+            Title(id=1, type="SERIES", name="Loki", language="en"),
+            Title(id=2, type="SERIES", name="Andor", language="en"),
+            User(id="u", email="u@example.test", password_hash="x"),
+        ]
+    )
+    await db.flush()
+    # Loki is on both entries; the person saved two of the three.
+    offers = [(1, 20), (1, 21), (2, 21)]
+    db.add_all(Availability(title_id=t, provider_id=p, region="IN", offer_type="FLATRATE") for t, p in offers)
+    db.add_all(UserSubscription(user_id="u", provider_id=p) for p in (21, 22))
+    await db.commit()
+    await db.close()
+    await get_engine().dispose()
+    await asyncio.to_thread(command.downgrade, CFG, "0005")
+    await asyncio.to_thread(command.upgrade, CFG, "head")
+    async with session_factory()() as s:
+        assert {p["name"] for p in await list_providers(s)} == {"Netflix", "JioHotstar"}
+        rows = (await s.execute(select(Availability.title_id, Availability.provider_id).order_by(Availability.title_id))).all()
+        assert [tuple(r) for r in rows] == [(1, 20), (2, 20)]
+        assert (await s.scalars(select(UserSubscription.provider_id))).all() == [20]
+        # The nightly import must not bring the old entry back.
+        assert await TvmazeSync(session_factory(), None)._ensure_provider(s, {"id": 287, "name": "Disney+"}) == 20
+
+
+async def test_joined_series_genres_belong_to_the_single_ones(db):
+    genres = {28: "Action", 12: "Adventure", 10759: "Action & Adventure", 10768: "War & Politics"}
+    db.add_all(Genre(id=i, name=n) for i, n in genres.items())
+    film = Title(type="MOVIE", name="Film", language="en", genres=[TitleGenre(genre_id=28)])
+    show = Title(type="SERIES", name="Show", language="en", genres=[TitleGenre(genre_id=10759)])
+    db.add_all([film, show])
+    await db.commit()
+    # War is missing here, so its joined genre is still needed.
+    assert [g["name"] for g in await list_genres(db)] == ["Action", "Adventure", "War & Politics"]
+    assert {t["name"] for t in (await search(db, SearchParams(genre=28)))["data"]} == {"Film", "Show"}
+    assert {t["name"] for t in (await search(db, SearchParams(genre=12)))["data"]} == {"Show"}
+
+
+async def test_fan_films_stay_out_of_suggestions_and_fresh_arrivals(db):
+    new = utcnow() - timedelta(days=3)
+    poster = "https://image.tmdb.org/t/p/w342/x.jpg"
+    netflix = await db.scalar(select(Provider))
+    db.add_all(
+        [
+            Title(type="MOVIE", name="Inception", language="en", rating=8.4, poster_url=poster),
+            Title(type="MOVIE", name="Inception Parody", language="en", poster_url=poster, release_date=new),
+            Title(type="MOVIE", name="Inception Bare", language="en", rating=7, release_date=new),
+            Title(
+                type="MOVIE",
+                name="Inception New",
+                language="en",
+                poster_url=poster,
+                release_date=new,
+                availability=[Availability(provider=netflix, region="IN", offer_type="FLATRATE")],
+            ),
+        ]
+    )
+    await db.commit()
+    assert {t["name"] for t in await suggest(db, "inception")} == {"Inception", "Inception Bare", "Inception New"}
+    assert [t["name"] for t in (await home(db))["newArrivals"]] == ["Inception New"]
+    assert (await search(db, SearchParams(q="inception")))["meta"]["total"] == 4  # the full search still finds them

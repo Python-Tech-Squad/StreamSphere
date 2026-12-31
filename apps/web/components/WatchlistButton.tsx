@@ -8,6 +8,9 @@ import { apiFetch, getToken } from '@/lib/client';
 
 type Status = 'WANT' | 'WATCHING' | 'WATCHED' | null;
 
+/** A new state shows at once: fading white to black would pass through grey on grey, with icon and label unreadable. */
+const AT_ONCE = 'transition-transform!';
+
 /** Dark enough for white icons to stay readable on a bright backdrop, also while hovered or pressed. */
 const ON_PHOTO =
   'btn border border-white/25 bg-black/55 px-6 py-3 text-base text-white backdrop-blur-md hover:border-white/50 hover:bg-black/70';
@@ -68,7 +71,7 @@ export function WatchlistButton({ titleId, name, initial }: { titleId: number; n
         onClick={toggleList}
         aria-busy={busy}
         aria-pressed={!!status}
-        className={status ? ON_PHOTO : 'btn-light px-6 py-3 text-base'}
+        className={`${AT_ONCE} ${status ? ON_PHOTO : 'btn-light px-6 py-3 text-base'}`}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={status ? 'on' : 'off'} {...swap}>
@@ -82,7 +85,7 @@ export function WatchlistButton({ titleId, name, initial }: { titleId: number; n
         onClick={toggleWatched}
         aria-busy={busy}
         aria-pressed={watched}
-        className={watched ? `${ON_PHOTO} border-ok/70! text-ok!` : ON_PHOTO}
+        className={`${AT_ONCE} ${ON_PHOTO} ${watched ? 'border-ok/70! text-ok!' : ''}`}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={watched ? 'on' : 'off'} {...swap}>

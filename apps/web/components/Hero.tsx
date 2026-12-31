@@ -73,6 +73,8 @@ export function Hero({ items }: { items: TitleCard[] }) {
       </AnimatePresence>
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/30" />
+      {/* Some artwork has the title painted in; this keeps the buttons and slide marks readable on top of it. */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_170%_60%_at_12%_100%,rgb(0_0_0/0.85)_40%,transparent)] sm:bg-[radial-gradient(ellipse_80%_62%_at_12%_100%,rgb(0_0_0/0.92)_35%,transparent)]" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/15 to-transparent" />
 
       <div className="shell relative flex flex-1 flex-col justify-end pt-28 pb-16 sm:pb-20">

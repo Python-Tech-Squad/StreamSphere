@@ -9,7 +9,7 @@ const VARIANT = /\s+((amazon|apple tv) channel|(free )?with ads|kids|store)$/i;
 
 /**
  * The catalog lists one service several times; people should see it once. `watch` holds the entries to save when it is
- * picked. A store is left out, because renting and buying cost extra, unless the store is all there is.
+ * picked. A store (Apple TV Store, Amazon Video) is left out, because renting and buying cost extra, unless the store is all there is.
  */
 export function groupServices(providers: ProviderLite[]): Service[] {
   const groups = new Map<string, ProviderLite[]>();
@@ -20,7 +20,7 @@ export function groupServices(providers: ProviderLite[]): Service[] {
   }
   return [...groups].map(([key, list]) => {
     const main = list.find((p) => !VARIANT.test(p.name.trim()) && !/^jiocinema$/i.test(p.name)) ?? list[0]; // JioCinema is JioHotstar now
-    const subscription = list.filter((p) => !/ store$/i.test(p.name.trim()));
+    const subscription = list.filter((p) => !/ store$|^amazon video$/i.test(p.name.trim()));
     return {
       key,
       p: { ...main, name: main.name.trim().replace(VARIANT, '') },

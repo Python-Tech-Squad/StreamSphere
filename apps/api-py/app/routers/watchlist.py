@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from ..catalog import offers
 from ..db import get_session, utcnow
 from ..models import WATCH_STATUSES, Availability, Title, UserSubscription, WatchlistItem
 from ..security import JwtUser, current_user
@@ -69,7 +70,7 @@ async def list_items(status: str | None = None, u: JwtUser = Depends(current_use
                         "offerType": a.offer_type,
                         "owned": a.provider_id in mine,
                     }
-                    for a in i.title.availability
+                    for a in offers(i.title)
                 ],
             },
         }

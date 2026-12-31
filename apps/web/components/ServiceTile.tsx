@@ -43,7 +43,7 @@ function inkOn(hex: string) {
 }
 
 /**
- * One streaming service to pick. Picked, the tile takes the app's own colour and its corner bends inwards around the tick.
+ * One streaming service to pick. Hovered, the logo shows its official colours. Picked, the tile takes the app's own colour and its corner bends inwards around the tick.
  * The bent shape is two rounded boxes that overlap in an L, plus the round piece that fills their inner corner.
  */
 export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; onClick: () => void }) {
@@ -56,7 +56,7 @@ export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; 
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`group relative isolate grid min-h-28 rounded-[20px] p-4 transition-[color,transform] duration-200 ease-out active:scale-[0.97] ${on ? '' : 'text-white/75 hover:text-white'}`}
+      className={`service-tile group relative isolate grid min-h-28 rounded-[20px] p-4 transition-[color,transform] duration-200 ease-out active:scale-[0.97] ${on ? '' : 'text-white/75 hover:text-white'}`}
       style={on ? { color: inkOn(color) } : undefined}
     >
       <span
@@ -80,7 +80,7 @@ export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; 
       </span>
       {brand ? (
         <span className="flex min-w-0 items-center justify-center px-[10%]">
-          <Wordmark name={p.name} />
+          <Wordmark name={p.name} art={!on} />
         </span>
       ) : (
         <span className="flex min-w-0 gap-2 text-left max-sm:flex-col sm:items-center sm:gap-3 sm:pr-3">

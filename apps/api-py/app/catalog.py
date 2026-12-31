@@ -30,10 +30,29 @@ class SearchParams:
 _with_providers = selectinload(Title.availability).selectinload(Availability.provider)
 
 
+# Services that no longer run, in lower case. Their titles stay, but nobody is sent there. ALTT: blocked July 2025.
+CLOSED = ("altt", "altbalaji")
+
+
+# TMDB joins two movie genres into one for series. People pick the single genre; both kinds of titles match.
+JOINED_GENRES = {10759: (28, 12), 10765: (878, 14), 10768: (10752,)}
+
+
+def genres_like(ids: list[int]) -> list[int]:
+    """The given genres plus the joined series genres that contain them."""
+    return [*ids, *(joined for joined, single in JOINED_GENRES.items() if set(single) & set(ids))]
+
+
+def offers(t: Title) -> list[Availability]:
+    """Where a title can be watched, best-known service first, without services that have closed."""
+    open_now = [a for a in t.availability if a.provider.name.strip().lower() not in CLOSED]
+    return sorted(open_now, key=lambda a: a.provider.priority)
+
+
 def to_card(t: Title) -> dict:
     """The small title summary used in rows and search results; one entry per platform, best-known first."""
     seen: dict[int, dict] = {}
-    for a in sorted(t.availability, key=lambda a: a.provider.priority):
+    for a in offers(t):
         if a.provider.id not in seen:
             p = a.provider
             seen[p.id] = {"id": p.id, "name": p.name, "logoUrl": p.logo_url, "offerType": a.offer_type}
@@ -71,17 +90,16 @@ async def provider_ids_of(db: AsyncSession, user_id: str | None) -> list[int]:
     return list(await db.scalars(select(UserSubscription.provider_id).where(UserSubscription.user_id == user_id)))
 
 
-# Services that no longer run, in lower case. Their titles stay; nobody can pick or filter by them. ALTT: blocked July 2025.
-CLOSED = ("altt", "altbalaji")
-
-
 async def list_providers(db: AsyncSession) -> list[dict]:
     q = select(Provider).where(func.lower(func.trim(Provider.name)).not_in(CLOSED))
     return [row(p) for p in await db.scalars(q.order_by(Provider.priority, Provider.name))]
 
 
 async def list_genres(db: AsyncSession) -> list[dict]:
-    return [row(g) for g in await db.scalars(select(Genre).order_by(Genre.name))]
+    """All genres, without a joined one (Action & Adventure) whose single genres are all there."""
+    genres = [row(g) for g in await db.scalars(select(Genre).order_by(Genre.name))]
+    have = {g["id"] for g in genres}
+    return [g for g in genres if not (g["id"] in JOINED_GENRES and have.issuperset(JOINED_GENRES[g["id"]]))]
 
 
 async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) -> dict:
@@ -94,7 +112,7 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
     if p.type:
         where.append(Title.type == p.type)
     if p.genre:
-        where.append(Title.genres.any(TitleGenre.genre_id == p.genre))
+        where.append(Title.genres.any(TitleGenre.genre_id.in_(genres_like([p.genre]))))
     if p.year:  # a date range, not extract(year), so an index on releaseDate can be used
         where += [Title.release_date >= datetime(p.year, 1, 1), Title.release_date < datetime(p.year + 1, 1, 1)]
     if p.mine or provider_ids:
@@ -121,11 +139,13 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
 
 
 async def suggest(db: AsyncSession, q: str, limit: int = 6) -> list[dict]:
-    """Titles for the search box while someone types. Reads our own catalog only, so it is fast and uses no outside quota."""
+    """Titles for the search box while someone types. Reads our own catalog only, so it is fast and uses no outside quota.
+    Fan films and the like (little known, with neither a rating nor a service) appear only in the full search."""
+    known = or_(Title.rating.is_not(None), Title.popularity >= 5, Title.availability.any(), func.lower(Title.name) == q.lower())
     starts = Title.name.ilike(_like(q)[1:], escape="\\")
     query = (
         select(Title)
-        .where(Title.name.ilike(_like(q), escape="\\"))
+        .where(Title.name.ilike(_like(q), escape="\\"), known)
         .order_by(starts.desc(), Title.popularity.desc(), Title.id)
         .limit(limit)
         .options(_with_providers)
@@ -152,7 +172,7 @@ async def discover(db: AsyncSession, p: DiscoverParams, user_id: str | None = No
     provider_ids = await provider_ids_of(db, user_id) if p.mine else p.providers
     where = [Title.poster_url.is_not(None)]
     if p.genres:
-        where.append(Title.genres.any(TitleGenre.genre_id.in_(p.genres)))
+        where.append(Title.genres.any(TitleGenre.genre_id.in_(genres_like(p.genres))))
     if p.mine or provider_ids:
         where.append(Title.availability.any(Availability.provider_id.in_(provider_ids)))
     if p.type:
@@ -203,8 +223,7 @@ async def title_detail(db: AsyncSession, title_id: int, user_id: str | None = No
         "genres": [row(g.genre) for g in t.genres],
         "cast": [{**row(c.person), "role": c.role, "character": c.character} for c in credits],
         "availability": [
-            {"offerType": a.offer_type, "provider": row(a.provider), "owned": a.provider_id in mine}
-            for a in sorted(t.availability, key=lambda a: a.provider.priority)
+            {"offerType": a.offer_type, "provider": row(a.provider), "owned": a.provider_id in mine} for a in offers(t)
         ],
         "inWatchlist": status,
         "similar": [to_card(s) for s in similar],
@@ -225,7 +244,13 @@ async def home(db: AsyncSession, user_id: str | None = None) -> dict:
     return {
         "trending": await strip(lang, Title.popularity.desc()),
         "newArrivals": await strip(
-            [*lang, and_(Title.release_date >= recent, Title.release_date <= now)], Title.release_date.desc()
+            [
+                *lang,
+                Title.release_date.between(recent, now),
+                Title.poster_url.is_not(None),
+                Title.availability.any(Availability.provider.has(func.lower(func.trim(Provider.name)).not_in(CLOSED))),
+            ],
+            Title.release_date.desc(),
         ),
         "onMyServices": (
             await strip([*lang, Title.availability.any(Availability.provider_id.in_(mine))], Title.popularity.desc())

@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { ArrowRight, LoaderCircle, Search } from 'lucide-react';
 import { apiFetch } from '@/lib/client';
 import type { TitleCard } from '@/lib/types';
-import { ProviderLogo, Rating } from './TitleCard';
+import { hideIfBroken, PosterFallback, ProviderLogo, Rating } from './TitleCard';
 
 const PAUSE = 180; // ms without typing before we ask the API
 
@@ -118,11 +118,19 @@ export function SearchBox({ initial = '', className = '', compact = false }: { i
                   onPointerMove={() => setActive(i)}
                   className={`flex items-center gap-3 rounded-2xl p-2 ${i === active ? 'bg-white/10' : ''}`}
                 >
-                  {t.posterUrl ? (
-                    <img src={t.posterUrl} alt="" width={40} height={60} className="h-[60px] w-10 shrink-0 rounded-lg object-cover" />
-                  ) : (
-                    <span className="h-[60px] w-10 shrink-0 rounded-lg bg-surface-3" />
-                  )}
+                  <span className="relative h-[60px] w-10 shrink-0 overflow-hidden rounded-lg">
+                    <PosterFallback className="size-4" />
+                    {t.posterUrl && (
+                      <img
+                        {...hideIfBroken}
+                        src={t.posterUrl.replace('/t/p/w342/', '/t/p/w92/')} // TMDB's small size loads much faster
+                        alt=""
+                        width={40}
+                        height={60}
+                        className="relative size-full object-cover"
+                      />
+                    )}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{t.name}</span>
                     <span className="mt-0.5 flex items-center gap-2 text-sm font-semibold text-muted">

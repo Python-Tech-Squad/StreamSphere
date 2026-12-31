@@ -1,16 +1,36 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRef } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Star, Tv } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, Film, Star, Tv } from 'lucide-react';
 import { providerLogoUrl } from '@/lib/providerLogos';
 import { HoverLink } from './HoverLink';
 import { LinkPending } from './Pending';
 import type { TitleCard as T } from '@/lib/types';
 
+/** Sits behind a poster, so it shows while the picture loads, when it fails and when there is none. */
+export function PosterFallback({ className = 'size-10' }: { className?: string }) {
+  return (
+    <span aria-hidden className="absolute inset-0 grid place-items-center bg-surface-3 text-muted">
+      <Film className={className} />
+    </span>
+  );
+}
+
+/** Hides a picture that failed, also one that failed before the page's scripts ran, so what lies behind it shows. */
+export const hideIfBroken = {
+  ref: (img: HTMLImageElement | null) => {
+    if (img?.complete && img.src && !img.naturalWidth) img.hidden = true;
+  },
+  onError: (e: React.SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.hidden = true;
+  },
+};
+
 /** A streaming service's real logo (catalog logo or official app icon); a neutral TV icon if none is known. */
 export function ProviderLogo({ p, size = 20 }: { p: { name: string; logoUrl: string | null }; size?: number }) {
   const src = providerLogoUrl(p);
+  const [loaded, setLoaded] = useState(false); // some logos need white behind them; before that it would flash
   const radius = Math.max(4, Math.round(size * 0.24));
   return src ? (
     <Image
@@ -19,7 +39,8 @@ export function ProviderLogo({ p, size = 20 }: { p: { name: string; logoUrl: str
       title={p.name}
       width={size}
       height={size}
-      className="shrink-0 bg-white object-cover ring-1 ring-white/10"
+      onLoad={() => setLoaded(true)}
+      className={`shrink-0 object-cover ring-1 ring-white/10 ${loaded ? 'bg-white' : 'bg-surface-3'}`}
       style={{ width: size, height: size, borderRadius: radius }}
     />
   ) : (
@@ -66,24 +87,24 @@ export function TitleCard({ t, priority = false }: { t: T; priority?: boolean })
         ref={card}
         className="tilt relative aspect-[2/3] overflow-hidden rounded-[var(--radius-card)] bg-surface-2 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/[0.06] group-focus-visible:ring-2 group-focus-visible:ring-primary"
       >
-        {t.posterUrl ? (
+        <PosterFallback />
+        {t.posterUrl && (
           <img
+            {...hideIfBroken}
             src={t.posterUrl}
-            alt={t.name}
+            alt="" // the name follows below
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             width={210}
             height={315}
-            className="h-full w-full object-cover"
+            className="relative h-full w-full object-cover"
             draggable={false}
           />
-        ) : (
-          <div className="grid h-full place-items-center p-3 text-center text-sm font-bold text-muted">{t.name}</div>
         )}
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,255,255,0.22),transparent_55%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="absolute inset-x-0 bottom-0 translate-y-4 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-12 opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
           <div className="flex items-center gap-2 text-xs font-bold">
-            <Rating value={t.rating} />
+            {t.rating == null ? <span className="text-white/70">Not rated yet</span> : <Rating value={t.rating} />}
             {t.year && <span className="text-white/70">{t.year}</span>}
             <span className="text-white/70">{t.type === 'SERIES' ? 'Series' : 'Movie'}</span>
           </div>
@@ -134,7 +155,7 @@ function ScrollButtons({ scroll }: { scroll: (d: number) => void }) {
           key={d}
           onClick={() => scroll(d)}
           aria-label={d < 0 ? 'Scroll left' : 'Scroll right'}
-          className={`glass absolute top-[38%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full opacity-0 transition-all duration-300 hover:scale-110 group-hover/row:opacity-100 md:grid ${d < 0 ? 'left-1' : 'right-1'}`}
+          className={`glass absolute top-[38%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full opacity-0 transition-all duration-300 hover:scale-110 group-hover/row:opacity-100 md:grid ${d < 0 ? 'left-1 lg:-left-9' : 'right-1 lg:-right-9'}`}
         >
           {d < 0 ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
         </button>
@@ -177,7 +198,7 @@ export function RankedRow({ title, items }: { title: string; items: T[] }) {
         <ScrollButtons scroll={scroll} />
         <div
           ref={ref}
-          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
+          className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4 pb-4 pt-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-10 lg:scroll-px-10 lg:px-10"
         >
           {items.slice(0, 10).map((t, i) => (
             <div key={t.id} className="flex shrink-0 snap-start items-end">
