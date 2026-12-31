@@ -60,6 +60,15 @@ PROVIDER_ALIASES = {
     "SonyLIV": ["Sony Liv"],
 }
 
+# Web channels that are part of another service in India, in lower case. Migration 0006 joined the entries made earlier.
+PART_OF = {
+    "disney+": "jiohotstar",
+    "disney+ hotstar": "jiohotstar",
+    "hotstar": "jiohotstar",
+    "jiocinema": "jiohotstar",
+    "sonyliv": "sony liv",
+}
+
 
 def lang_code(name: str | None) -> str:
     return (LANG.get(name) or name[:2].lower()) if name else "xx"
@@ -278,7 +287,12 @@ class TvmazeSync:
         """Finds the Provider for a TVmaze web channel by id, then by (aliased) name, else creates it."""
         if wc["id"] in self.providers:
             return self.providers[wc["id"]]
-        p = await db.scalar(select(Provider).where(Provider.tvmaze_id == wc["id"]))
+        p = None
+        if service := PART_OF.get(wc["name"].strip().lower()):
+            same = select(Provider).where(func.lower(func.trim(Provider.name)) == service)
+            p = await db.scalar(same.order_by(Provider.priority, Provider.id).limit(1))
+        if not p:
+            p = await db.scalar(select(Provider).where(Provider.tvmaze_id == wc["id"]))
         if not p:
             names = [n.lower() for n in [wc["name"], *PROVIDER_ALIASES.get(wc["name"], [])]]
             match = await db.scalar(
