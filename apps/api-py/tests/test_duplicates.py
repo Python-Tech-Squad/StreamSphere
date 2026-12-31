@@ -9,7 +9,7 @@ from alembic.config import Config
 from sqlalchemy import select, text
 
 from alembic import command
-from app.catalog import SearchParams, home, search
+from app.catalog import SearchParams, home, list_providers, search
 from app.db import get_engine, session_factory
 from app.models import Provider, Title, User, WatchlistItem
 from app.sync.service import sync_service
@@ -164,3 +164,9 @@ async def test_migration_joins_existing_copies(db):
             (104, "tt3", 100_000),
         ]
         assert await s.scalar(select(WatchlistItem.title_id)) == 102
+
+
+async def test_closed_services_are_not_offered(db):
+    db.add(Provider(name="ALTT", priority=2))
+    await db.commit()
+    assert [p["name"] for p in await list_providers(db)] == ["Netflix"]

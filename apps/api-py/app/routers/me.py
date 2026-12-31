@@ -26,7 +26,7 @@ class PreferencesIn(BaseModel):
 
 
 class SubscriptionsIn(BaseModel):
-    providerIds: list[Id] = Field(max_length=50)  # noqa: N815
+    providerIds: list[Id] = Field(max_length=300)  # noqa: N815
 
 
 @router.get("")

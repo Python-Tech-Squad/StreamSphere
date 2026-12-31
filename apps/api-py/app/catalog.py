@@ -71,8 +71,13 @@ async def provider_ids_of(db: AsyncSession, user_id: str | None) -> list[int]:
     return list(await db.scalars(select(UserSubscription.provider_id).where(UserSubscription.user_id == user_id)))
 
 
+# Services that no longer run, in lower case. Their titles stay; nobody can pick or filter by them. ALTT: blocked July 2025.
+CLOSED = ("altt", "altbalaji")
+
+
 async def list_providers(db: AsyncSession) -> list[dict]:
-    return [row(p) for p in await db.scalars(select(Provider).order_by(Provider.priority, Provider.name))]
+    q = select(Provider).where(func.lower(func.trim(Provider.name)).not_in(CLOSED))
+    return [row(p) for p in await db.scalars(q.order_by(Provider.priority, Provider.name))]
 
 
 async def list_genres(db: AsyncSession) -> list[dict]:
