@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -56,14 +56,28 @@ def _like(text: str) -> str:
     return f"%{escaped}%"
 
 
+def enough_votes():
+    """A score counts as "top rated" only when enough people voted. IMDb has far more voters than TMDB; TVmaze gives
+    no count, but lists a score only for shows with a following."""
+    return or_(
+        Title.votes >= case((Title.tmdb_id.is_not(None), 100), else_=1000),
+        and_(Title.votes.is_(None), Title.tvmaze_id.is_not(None)),
+    )
+
+
 async def provider_ids_of(db: AsyncSession, user_id: str | None) -> list[int]:
     if not user_id:
         return []
     return list(await db.scalars(select(UserSubscription.provider_id).where(UserSubscription.user_id == user_id)))
 
 
+# Services that no longer run, in lower case. Their titles stay; nobody can pick or filter by them. ALTT: blocked July 2025.
+CLOSED = ("altt", "altbalaji")
+
+
 async def list_providers(db: AsyncSession) -> list[dict]:
-    return [row(p) for p in await db.scalars(select(Provider).order_by(Provider.priority, Provider.name))]
+    q = select(Provider).where(func.lower(func.trim(Provider.name)).not_in(CLOSED))
+    return [row(p) for p in await db.scalars(q.order_by(Provider.priority, Provider.name))]
 
 
 async def list_genres(db: AsyncSession) -> list[dict]:
@@ -87,7 +101,7 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
         where.append(Title.availability.any(Availability.provider_id.in_(provider_ids)))
 
     if p.sort == "rating":
-        first = Title.rating.desc().nulls_last()
+        first = case((enough_votes(), Title.rating)).desc().nulls_last()
     elif p.sort == "newest":
         first = Title.release_date.desc().nulls_last()
     else:
@@ -96,7 +110,7 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
     query = (
         select(Title)
         .where(*where)
-        .order_by(first, Title.id)
+        .order_by(first, *([Title.rating.desc().nulls_last()] if p.sort == "rating" else []), Title.id)
         .offset((p.page - 1) * p.limit)
         .limit(p.limit)
         .options(_with_providers)
@@ -218,5 +232,5 @@ async def home(db: AsyncSession, user_id: str | None = None) -> dict:
             if mine
             else []
         ),
-        "topRated": await strip([*lang, Title.rating >= 7.5], Title.popularity.desc()),
+        "topRated": await strip([*lang, Title.rating >= 7.5, enough_votes()], Title.popularity.desc()),
     }

@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { ArrowRight, LoaderCircle, Search } from 'lucide-react';
 import { apiFetch } from '@/lib/client';
 import type { TitleCard } from '@/lib/types';
 import { ProviderLogo, Rating } from './TitleCard';
@@ -18,6 +18,7 @@ export function SearchBox({ initial = '', className = '', compact = false }: { i
   const box = useRef<HTMLFormElement>(null);
   const id = useId();
   const router = useRouter();
+  const [loading, startLoading] = useTransition();
   const term = q.trim();
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function SearchBox({ initial = '', className = '', compact = false }: { i
   const go = (href: string) => {
     setOpen(false);
     (document.activeElement as HTMLElement | null)?.blur();
-    router.push(href);
+    startLoading(() => router.push(href));
   };
   const all = `/search?q=${encodeURIComponent(term)}`;
 
@@ -71,7 +72,11 @@ export function SearchBox({ initial = '', className = '', compact = false }: { i
       <label
         className={`glass flex items-center gap-2 rounded-full px-4 focus-within:ring-2 focus-within:ring-primary ${compact ? 'w-60 max-w-full py-2 transition-[width] duration-300 ease-out focus-within:w-[21rem]' : 'w-full py-3'}`}
       >
-        <Search className="size-4 shrink-0 text-muted" aria-hidden />
+        {loading ? (
+          <LoaderCircle className="pending-mark size-4 shrink-0 animate-spin text-primary-text" aria-hidden />
+        ) : (
+          <Search className="size-4 shrink-0 text-muted" aria-hidden />
+        )}
         <input
           name="q"
           value={q}

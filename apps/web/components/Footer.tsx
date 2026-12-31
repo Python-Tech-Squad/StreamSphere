@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { FeatureStack } from './FeatureStack';
 import { PixelMosaic } from './PixelMosaic';
 import { DEVELOPER, DeveloperCard } from './DeveloperCard';
-import { providerLogoUrl } from '@/lib/providerLogos';
+import { WordmarkLoop } from './Wordmark';
 import Image from 'next/image';
+import { getMe } from '@/lib/api';
 import { LANGS } from '@/lib/types';
 
 const REPO = 'https://github.com/Python-Tech-Squad/StreamSphere';
 
-type L = { label: string; href: string; external?: boolean };
+type L = { label: string; href: string; external?: boolean; guest?: boolean }; // guest: only while signed out
 const COLUMNS: { title: string; links: L[] }[] = [
   {
     title: 'Directory',
@@ -26,8 +27,8 @@ const COLUMNS: { title: string; links: L[] }[] = [
       { label: 'Profile & history', href: '/profile' },
       { label: 'Watchlist', href: '/watchlist' },
       { label: 'My services', href: '/onboarding' },
-      { label: 'Sign in', href: '/login' },
-      { label: 'Create account', href: '/register' },
+      { label: 'Sign in', href: '/login', guest: true },
+      { label: 'Create account', href: '/register', guest: true },
     ],
   },
   {
@@ -62,52 +63,6 @@ const COLUMNS: { title: string; links: L[] }[] = [
 const BONE = '#ecebe6';
 
 const GREEN = '#3d7a00'; // logo green, readable on the light panel
-
-/** Streaming platforms shown in the looping logo strip (official app icons via lib/providerLogos). */
-const PLATFORMS = [
-  'Netflix',
-  'Prime Video',
-  'JioHotstar',
-  'SonyLIV',
-  'ZEE5',
-
-  'Apple TV',
-  'YouTube',
-  'MX Player',
-  'aha',
-  'Sun NXT',
-  'hoichoi',
-  'Discovery+',
-  'Crunchyroll',
-  'MUBI',
-  'Lionsgate Play',
-  'Eros Now',
-  'ShemarooMe',
-];
-
-function PlatformLoop() {
-  const items = PLATFORMS.map((name) => ({ name, src: providerLogoUrl({ name, logoUrl: null }) })).filter(
-    (p): p is { name: string; src: string } => !!p.src,
-  );
-  return (
-    <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]">
-      {/* The list is rendered twice and shifted by half its width, so the loop is seamless. Hover pauses it. */}
-      <ul className="animate-marquee flex w-max gap-3 py-2 motion-reduce:animate-none">
-        {[...items, ...items].map((p, i) => (
-          <li key={`${p.name}-${i}`} aria-hidden={i >= items.length}>
-            <span
-              title={p.name}
-              className="group/logo flex items-center gap-2.5 rounded-2xl border border-black/[0.07] bg-white/40 py-2 pr-4 pl-2 grayscale opacity-55 transition-[filter,opacity,transform,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-white hover:opacity-100 hover:grayscale-0"
-            >
-              <Image src={p.src} alt="" width={32} height={32} sizes="64px" className="size-8 rounded-lg bg-white object-cover" />
-              <span className="text-sm font-bold whitespace-nowrap text-[#3a3935] group-hover/logo:text-[#0b0b0c]">{p.name}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 const ICON = (domain: string) =>
   `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${domain}&size=128`;
@@ -156,21 +111,22 @@ function FooterLink({ l }: { l: L }) {
   );
 }
 
-export function Footer() {
+export async function Footer() {
+  const signedIn = !!(await getMe());
   const year = new Date().getFullYear();
   return (
-    <footer className="relative mt-16 font-logo [&_:focus-visible]:outline-[#0b0b0c]">
+    <footer className="relative font-logo [&_:focus-visible]:outline-[#0b0b0c]">
       {/* Pixel dissolve: soft haze out of the page, then squares melting into the panel along a curve */}
       <div aria-hidden className="relative" style={{ background: 'linear-gradient(to bottom, #000 0%, #141415 45%, #18181a 100%)' }}>
-        <PixelMosaic className="h-[260px] sm:h-[340px] lg:h-[440px]" />
+        <PixelMosaic className="h-[200px] sm:h-[260px] lg:h-[320px]" />
         {/* Fades the very top so the mosaic starts inside the page's darkness */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-black to-transparent" />
       </div>
 
       <div style={{ background: BONE }} className="-mt-px text-[#0b0b0c]">
         {/* Supported platforms, looping */}
-        <div className="pt-8">
-          <PlatformLoop />
+        <div className="pt-8 text-[#3a3935]">
+          <WordmarkLoop />
         </div>
 
         {/* Tagline + stacked feature cards */}
@@ -198,11 +154,13 @@ export function Footer() {
               <div key={c.title}>
                 <h2 className="text-[17px] font-bold tracking-[-0.02em]">{c.title}</h2>
                 <ul className="mt-4 space-y-1.5">
-                  {c.links.map((l) => (
-                    <li key={l.label}>
-                      <FooterLink l={l} />
-                    </li>
-                  ))}
+                  {c.links
+                    .filter((l) => !(l.guest && signedIn))
+                    .map((l) => (
+                      <li key={l.label}>
+                        <FooterLink l={l} />
+                      </li>
+                    ))}
                 </ul>
               </div>
             ))}
@@ -237,7 +195,7 @@ export function Footer() {
               aria-label={b.note}
               className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/50 py-1 pr-3.5 pl-1 text-xs font-bold text-[#3a3935] transition-[background-color,color,border-color] duration-150 ease-out hover:border-[#3d7a00]/40 hover:bg-white hover:text-[#3d7a00]"
             >
-              <Image src={b.icon} alt="" width={22} height={22} sizes="44px" className="size-[22px] rounded-full bg-white object-cover" />
+              <Image src={b.icon} alt="" width={22} height={22} className="size-[22px] rounded-full bg-white object-cover" />
               {b.label}
             </a>
           ))}
@@ -253,7 +211,7 @@ export function Footer() {
         </div>
 
         {/* Bottom line: copyright left, builder right */}
-        <div className="shell flex flex-col gap-2 py-6 text-[13px] text-[#6b6962] sm:flex-row sm:items-center sm:justify-between">
+        <div className="shell flex flex-col gap-2 py-6 text-[13px] text-[#6b6962] max-2xl:sm:pr-24 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year}{' '}
             <strong className="font-extrabold tracking-[-0.02em]" style={{ color: GREEN }}>

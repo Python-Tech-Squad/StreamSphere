@@ -9,7 +9,8 @@ const PARTICLES = 10;
  * A repository's GitHub stars: when it scrolls into view the count runs up from zero while the star fills
  * from the bottom, then a burst of particles pops out of it. Hovering replays the burst.
  */
-export function GitHubStars({ count, href }: { count: number | null; href: string }) {
+export function GitHubStars({ count: stars, href }: { count: number | null; href: string }) {
+  const count = stars || null; // no count to show yet: just ask for a star
   const ref = useRef<HTMLAnchorElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.6 });
   const [shown, setShown] = useState(0);

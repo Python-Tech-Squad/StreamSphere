@@ -145,6 +145,7 @@ def detail_to_title(d: dict) -> dict[str, Any]:
         "release_date": parse_released(d.get("Released"), d.get("Year")),
         "runtime": parse_runtime(d.get("Runtime")),
         "rating": parse_float(d.get("imdbRating")),
+        "votes": int(votes),
         # IMDb votes put on a 0-100 scale like TVmaze's weight: 200k votes or more counts as 100.
         "popularity": round(min(votes / 2000, 100), 2),
         "poster_url": poster,
@@ -221,6 +222,8 @@ class OmdbSync:
                 )
                 if title:
                     title.imdb_id = imdb_id
+                    if title.rating is None:
+                        title.votes = data["votes"]
                     for k in ("overview", "runtime", "rating", "poster_url"):
                         if getattr(title, k) is None and data[k] is not None:
                             setattr(title, k, data[k])

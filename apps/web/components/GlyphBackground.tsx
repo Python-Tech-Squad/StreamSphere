@@ -134,12 +134,16 @@ export function GlyphBackground({ className = '', paused = false }: { className?
 
     let raf = 0;
     let visible = false;
+    let last = 0;
     const loop = (now: number) => {
       if (pausedRef.current) {
         raf = 0;
         return;
       }
-      draw(now);
+      if (now - last > 30) {
+        last = now; // about 30 drawings a second are plenty for slow glows
+        draw(now);
+      }
       raf = requestAnimationFrame(loop);
     };
     resumeRef.current = () => {

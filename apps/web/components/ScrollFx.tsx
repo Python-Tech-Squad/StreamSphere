@@ -1,18 +1,20 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUp } from 'lucide-react';
 import { useLenis } from 'lenis/react';
 import { usePathname } from 'next/navigation';
 
-/** Thin crimson reading-progress bar plus a back-to-top button that appears after scrolling. */
+/** Thin reading-progress bar (moved by CSS alone, see `.read-progress`) plus a back-to-top button after scrolling. */
 export function ScrollFx() {
-  const { scrollYProgress, scrollY } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 30, mass: 0.3 });
   const [show, setShow] = useState(false);
   const lenis = useLenis();
 
-  useEffect(() => scrollY.on('change', (y) => setShow(y > 900)), [scrollY]);
+  useEffect(() => {
+    const check = () => setShow(window.scrollY > 900);
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
 
   // Smooth scrolling keeps the old position across client navigations; start each new page at the top.
   const path = usePathname();
@@ -25,10 +27,9 @@ export function ScrollFx() {
 
   return (
     <>
-      <motion.div
+      <div
         aria-hidden
-        style={{ scaleX }}
-        className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-primary via-primary-text to-accent2"
+        className="read-progress fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-primary via-primary-text to-accent2"
       />
       <AnimatePresence>
         {show && (
@@ -41,7 +42,7 @@ export function ScrollFx() {
             whileTap={{ scale: 0.92 }}
             onClick={top}
             aria-label="Back to top"
-            className="glass fixed right-5 bottom-6 z-50 grid size-12 place-items-center rounded-full text-white shadow-2xl"
+            className={`fixed right-5 z-50 grid size-12 place-items-center rounded-full border border-white/20 bg-surface-2 text-white shadow-2xl transition-colors hover:bg-surface-3 ${path === '/onboarding' ? 'bottom-28 lg:bottom-6' : 'bottom-6' /* above the Save bar */}`}
           >
             <ArrowUp className="size-5" aria-hidden />
           </motion.button>

@@ -113,10 +113,38 @@ summary,
   }
 }
 .animate-marquee {
-  animation: marquee 40s linear infinite;
+  animation: marquee 80s linear infinite;
 }
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+/* Service logos: the official colours sweep in from the left on hover. Touch screens never load the colour files. */
+.mark {
+  transition:
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms ease,
+    color 200ms ease;
+}
+.mark-art {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-art {
+    background: var(--art) center / 100% 100% no-repeat;
+  }
+  .mark:is(:hover, :focus-visible) .mark-art {
+    clip-path: inset(0);
+    transition-duration: 300ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mark:hover {
+    transform: scale(1.1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -248,16 +276,71 @@ summary,
   }
 }
 
-/* Help and policy pages: everything but the title fades in, so the title's particles stay in sight between pages. */
+/* New content fades in. On help and policy pages the title does not, so its particles stay in sight between pages. */
 @media (prefers-reduced-motion: no-preference) {
   .rise-in {
-    animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: rise-in 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 }
 @keyframes rise-in {
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+
+/* Sections rise into view as they are scrolled to, on the compositor; without scroll timelines they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise-in linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 200px;
+    }
+  }
+}
+
+/* Poster cards lean towards the pointer; TitleCard sets the angles. */
+.tilt {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .group:hover > .tilt {
+    transform: perspective(900px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.04);
+  }
+}
+
+/* While other results load, the old ones fade back, so every click on a filter shows at once. */
+.results {
+  transition: opacity 150ms ease-out;
+}
+body:has(.pending-mark) .results {
+  opacity: 0.4;
+}
+
+a:has(> .pending-mark) img {
+  opacity: 0.5;
+}
+
+/* Rows far from the screen are not laid out or painted, which keeps scrolling light. */
+.offscreen-skip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 26rem;
+}
+
+/* Follows the scroll position on the compositor; browsers without scroll timelines show no bar. */
+.read-progress {
+  scale: 0 1;
+}
+@supports (animation-timeline: scroll()) {
+  .read-progress {
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes read-progress {
+  to {
+    scale: 1 1;
   }
 }
 

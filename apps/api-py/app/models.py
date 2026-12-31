@@ -102,6 +102,7 @@ class Title(Base):
     release_date: Mapped[datetime | None] = mapped_column("releaseDate", TS)
     runtime: Mapped[int | None] = mapped_column(Integer)
     rating: Mapped[float | None] = mapped_column(Float)
+    votes: Mapped[int | None] = mapped_column(Integer)  # how many people rated it; TVmaze does not say
     popularity: Mapped[float] = mapped_column(Float, default=0)
     poster_url: Mapped[str | None] = mapped_column("posterUrl", Text)
     backdrop_url: Mapped[str | None] = mapped_column("backdropUrl", Text)

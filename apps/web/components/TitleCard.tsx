@@ -2,12 +2,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRef } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, Star, Tv } from 'lucide-react';
 import { providerLogoUrl } from '@/lib/providerLogos';
+import { HoverLink } from './HoverLink';
+import { LinkPending } from './Pending';
 import type { TitleCard as T } from '@/lib/types';
-
-const SPRING = { stiffness: 260, damping: 22, mass: 0.6 };
 
 /** A streaming service's real logo (catalog logo or official app icon); a neutral TV icon if none is known. */
 export function ProviderLogo({ p, size = 20 }: { p: { name: string; logoUrl: string | null }; size?: number }) {
@@ -20,7 +19,6 @@ export function ProviderLogo({ p, size = 20 }: { p: { name: string; logoUrl: str
       title={p.name}
       width={size}
       height={size}
-      sizes={`${size * 2}px`}
       className="shrink-0 bg-white object-cover ring-1 ring-white/10"
       style={{ width: size, height: size, borderRadius: radius }}
     />
@@ -47,76 +45,59 @@ export function Rating({ value, className = '' }: { value: number | null; classN
   );
 }
 
-/** Poster card with 3D tilt, moving glare and a details panel that slides up on hover. */
+/** Poster card that tilts towards the pointer, with a moving glare and a details panel that slides up on hover (`.tilt`). */
 export function TitleCard({ t, priority = false }: { t: T; priority?: boolean }) {
-  const ref = useRef<HTMLAnchorElement>(null);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const rx = useSpring(useTransform(py, [0, 1], [7, -7]), SPRING);
-  const ry = useSpring(useTransform(px, [0, 1], [-9, 9]), SPRING);
-  const gx = useTransform(px, (v) => `${v * 100}%`);
-  const gy = useTransform(py, (v) => `${v * 100}%`);
-  const glare = useMotionTemplate`radial-gradient(circle at ${gx} ${gy}, rgba(255,255,255,0.22), transparent 55%)`;
-
+  const card = useRef<HTMLDivElement>(null);
   const move = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return; // no tilt work on touch scrolling
-    const r = ref.current!.getBoundingClientRect();
-    px.set((e.clientX - r.left) / r.width);
-    py.set((e.clientY - r.top) / r.height);
-  };
-  const leave = () => {
-    px.set(0.5);
-    py.set(0.5);
+    if (e.pointerType !== 'mouse' || !card.current) return; // no tilt work on touch scrolling
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    const { style } = card.current;
+    style.setProperty('--rx', `${7 - y * 14}deg`);
+    style.setProperty('--ry', `${x * 18 - 9}deg`);
+    style.setProperty('--gx', `${x * 100}%`);
+    style.setProperty('--gy', `${y * 100}%`);
   };
 
   return (
-    <motion.div style={{ perspective: 900 }} whileHover="hover" initial="rest" animate="rest" className="w-full">
-      <Link ref={ref} href={`/title/${t.id}`} onPointerMove={move} onPointerLeave={leave} className="group block outline-none">
-        <motion.div
-          style={{ rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d' }}
-          variants={{ rest: { scale: 1, y: 0 }, hover: { scale: 1.04, y: -6 } }}
-          transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-          className="relative aspect-[2/3] overflow-hidden rounded-[var(--radius-card)] bg-surface-2 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/[0.06] group-focus-visible:ring-2 group-focus-visible:ring-primary"
-        >
-          {t.posterUrl ? (
-            <img
-              src={t.posterUrl}
-              alt={t.name}
-              loading={priority ? 'eager' : 'lazy'}
-              decoding="async"
-              width={210}
-              height={315}
-              className="h-full w-full object-cover"
-              draggable={false}
-            />
-          ) : (
-            <div className="grid h-full place-items-center p-3 text-center text-sm font-bold text-muted">{t.name}</div>
-          )}
-          <motion.div
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            style={{ background: glare }}
+    <HoverLink lazy href={`/title/${t.id}`} onPointerMove={move} className="group block w-full outline-none">
+      <div
+        ref={card}
+        className="tilt relative aspect-[2/3] overflow-hidden rounded-[var(--radius-card)] bg-surface-2 shadow-[0_20px_40px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/[0.06] group-focus-visible:ring-2 group-focus-visible:ring-primary"
+      >
+        {t.posterUrl ? (
+          <img
+            src={t.posterUrl}
+            alt={t.name}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            width={210}
+            height={315}
+            className="h-full w-full object-cover"
+            draggable={false}
           />
-          <motion.div
-            variants={{ rest: { opacity: 0, y: 16 }, hover: { opacity: 1, y: 0 } }}
-            transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-12"
-          >
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <Rating value={t.rating} />
-              {t.year && <span className="text-white/70">{t.year}</span>}
-              <span className="text-white/70">{t.type === 'SERIES' ? 'Series' : 'Movie'}</span>
-            </div>
-            <div className="mt-2 flex items-center gap-1">
-              {t.providers.slice(0, 4).map((p) => (
-                <ProviderLogo key={p.id} p={p} size={22} />
-              ))}
-              <ArrowRight className="ml-auto size-4 text-white" aria-hidden />
-            </div>
-          </motion.div>
-        </motion.div>
-        <p className="mt-3 truncate text-[15px] font-bold tracking-tight">{t.name}</p>
-      </Link>
-    </motion.div>
+        ) : (
+          <div className="grid h-full place-items-center p-3 text-center text-sm font-bold text-muted">{t.name}</div>
+        )}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_var(--gx,50%)_var(--gy,50%),rgba(255,255,255,0.22),transparent_55%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        <div className="absolute inset-x-0 bottom-0 translate-y-4 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-12 opacity-0 transition-[opacity,transform] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <Rating value={t.rating} />
+            {t.year && <span className="text-white/70">{t.year}</span>}
+            <span className="text-white/70">{t.type === 'SERIES' ? 'Series' : 'Movie'}</span>
+          </div>
+          <div className="mt-2 flex items-center gap-1">
+            {t.providers.slice(0, 4).map((p) => (
+              <ProviderLogo key={p.id} p={p} size={22} />
+            ))}
+            <ArrowRight className="ml-auto size-4 text-white" aria-hidden />
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 truncate text-[15px] font-bold tracking-tight">{t.name}</p>
+      <LinkPending />
+    </HoverLink>
   );
 }
 
@@ -162,18 +143,11 @@ function ScrollButtons({ scroll }: { scroll: (d: number) => void }) {
   );
 }
 
-const reveal = {
-  initial: { opacity: 0, y: 28 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.6, ease: [0.25, 0.1, 0.25, 1] as const },
-};
-
 export function Row({ title, items, href, eyebrow }: { title: string; items: T[]; href?: string; eyebrow?: string }) {
   const { ref, scroll } = useRowScroll();
   if (!items.length) return null;
   return (
-    <motion.section {...reveal} className="shell mb-12">
+    <section className="shell reveal offscreen-skip mb-12">
       <RowHeader title={title} href={href} eyebrow={eyebrow} />
       <div className="group/row relative">
         <ScrollButtons scroll={scroll} />
@@ -188,7 +162,7 @@ export function Row({ title, items, href, eyebrow }: { title: string; items: T[]
           ))}
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 }
 
@@ -197,7 +171,7 @@ export function RankedRow({ title, items }: { title: string; items: T[] }) {
   const { ref, scroll } = useRowScroll();
   if (!items.length) return null;
   return (
-    <motion.section {...reveal} className="shell mb-12">
+    <section className="shell reveal offscreen-skip mb-12">
       <RowHeader title={title} eyebrow="Right now" />
       <div className="group/row relative">
         <ScrollButtons scroll={scroll} />
@@ -221,7 +195,7 @@ export function RankedRow({ title, items }: { title: string; items: T[] }) {
           ))}
         </div>
       </div>
-    </motion.section>
+    </section>
   );
 }
 
@@ -229,14 +203,9 @@ export function Grid({ items }: { items: T[] }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {items.map((t, i) => (
-        <motion.div
-          key={t.id}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: Math.min(i, 12) * 0.035, duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
-        >
+        <div key={t.id} className="rise-in" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
           <TitleCard t={t} priority={i < 6} />
-        </motion.div>
+        </div>
       ))}
     </div>
   );

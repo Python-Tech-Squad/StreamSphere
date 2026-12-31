@@ -19,7 +19,7 @@ const COMMON = [
   /zee5/i,
   /^apple tv/i,
   /crunchyroll/i,
-  /aha/i,
+  /^aha/i,
   /sun ?nxt/i,
   /mx player/i,
 ];

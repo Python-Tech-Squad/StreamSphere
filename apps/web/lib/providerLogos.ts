@@ -29,8 +29,6 @@ const DOMAINS: Record<string, string> = {
   'youtube premium': 'youtube.com',
   vimeo: 'vimeo.com',
   'mx player': 'mxplayer.in',
-  altt: 'altt.co.in',
-  altbalaji: 'altt.co.in',
   'acorn tv': 'acorn.tv',
   gagaoolala: 'gagaoolala.com',
   'lionsgate+': 'lionsgateplay.com',
@@ -51,6 +49,12 @@ const DOMAINS: Record<string, string> = {
   'apple tv store': 'tv.apple.com',
   'google play movies': 'play.google.com',
   'amazon video': 'primevideo.com',
+  'bbc iplayer': 'bbc.co.uk',
+  'pickbox now': 'pickbox.tv',
+  ruutu: 'ruutu.fi',
+  'tencent qq': 'v.qq.com',
+  'tencent video': 'v.qq.com',
+  'tv 2 play': 'play.tv2.no',
 };
 
 /** Real logo for a service: its catalog logo if present, else its official app icon, else null. */
