@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { BadgeCheck, ExternalLink, Play, UserRound } from 'lucide-react';
 import { apiGetStatus, isDown } from '@/lib/api';
 import { Row, ProviderLogo, Rating } from '@/components/TitleCard';
+import { Trailer } from '@/components/Trailer';
 import { WatchlistButton } from '@/components/WatchlistButton';
 import { ParallaxBackdrop } from '@/components/Parallax';
 import { ServerWaking } from '@/components/ServerWaking';
@@ -129,11 +130,7 @@ export default async function TitlePage({ params }: P) {
                 </a>
               )}
               <WatchlistButton titleId={t.id} name={t.name} initial={t.inWatchlist} />
-              {t.trailerUrl && (
-                <a href={t.trailerUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost px-6 py-3 text-base">
-                  Trailer <ExternalLink className="size-4" />
-                </a>
-              )}
+              {t.trailerUrl && <Trailer url={t.trailerUrl} name={t.name} />}
             </div>
           </div>
         </div>

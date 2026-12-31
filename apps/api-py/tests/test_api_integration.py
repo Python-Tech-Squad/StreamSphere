@@ -88,6 +88,37 @@ async def test_searches_by_name_language_and_type(client):
     assert (await client.get(f"{API}/search?limit=500")).status_code == 400
 
 
+async def test_suggests_titles_while_typing(client):
+    async def names(q):
+        return [t["name"] for t in (await client.get(f"{API}/suggest", params={"q": q})).json()]
+
+    assert await names("kan") == ["Kantara"]
+    assert await names("chay") == ["Panchayat"]  # also inside the name
+    assert await names("k") == [] and await names("%%") == []
+    assert (await client.get(f"{API}/suggest")).status_code == 400
+
+
+async def test_discover_follows_the_choices(client):
+    async def names(**params):
+        r = await client.get(f"{API}/discover", params=params)
+        assert r.status_code == 200
+        return sorted(t["name"] for t in r.json())
+
+    assert await names() == []  # nothing to swipe without a poster
+    async with session_factory()() as db:
+        await db.execute(update(Title).values(poster_url="https://example.com/p.jpg"))
+        await db.execute(update(Title).where(Title.name == "Kantara").values(runtime=148))
+        await db.commit()
+    provider = (await client.get(f"{API}/providers")).json()[0]["id"]
+    assert await names() == ["Kantara", "Panchayat"]
+    assert await names(genres="53,80") == ["Kantara"]
+    assert await names(providers=provider) == ["Kantara"]
+    assert await names(type="SERIES") == ["Panchayat"]
+    assert await names(max_runtime=148) == ["Kantara"] and await names(max_runtime=120) == []
+    assert await names(exclude=state["title_id"]) == ["Panchayat"]
+    assert (await client.get(f"{API}/discover?type=GAME")).status_code == 400
+
+
 async def test_filters_by_release_year(client):
     async def names(**params):
         r = await client.get(f"{API}/search", params=params)
@@ -164,6 +195,8 @@ async def test_watchlist_add_update_history_remove(client):
     assert (await client.post(f"{API}/watchlist", headers=auth(), json={"titleId": tid})).status_code == 201
     assert (await client.post(f"{API}/watchlist", headers=auth(), json={"titleId": 999999})).status_code == 404
     assert (await client.patch(f"{API}/watchlist/{tid}", headers=auth(), json={"status": "WATCHED"})).status_code == 200
+    left = (await client.get(f"{API}/discover", headers=auth())).json()
+    assert tid not in [t["id"] for t in left]  # already saved, so not suggested again
     items = (await client.get(f"{API}/watchlist?status=WATCHED", headers=auth())).json()
     assert items[0]["title"]["providers"][0]["owned"] is True
     assert items[0]["watchedAt"] is not None  # drives the watch history

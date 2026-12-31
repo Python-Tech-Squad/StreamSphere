@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { apiGet, getMe } from '@/lib/api';
 import { RankedRow, Row } from '@/components/TitleCard';
 import { Hero } from '@/components/Hero';
@@ -13,6 +13,9 @@ type Feed = Record<'trending' | 'newArrivals' | 'onMyServices' | 'topRated', Tit
 
 /** Tells Google the name to show for the site in its results. */
 const SITE_NAME = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'StreamSphere', url: `${SITE}/` };
+
+/** Three posters fanned out like cards in a hand. */
+const FAN = ['left-0 -rotate-6', 'left-1/2 z-10 -translate-x-1/2', 'right-0 rotate-6'];
 
 export default async function Home() {
   const [feed, me, providers] = await Promise.all([apiGet<Feed>('/feed/home'), getMe(), apiGet<ProviderLite[]>('/providers')]);
@@ -51,6 +54,31 @@ export default async function Home() {
             </Link>
           </div>
         )}
+        <div className="shell mb-12">
+          <Link
+            href="/tonight"
+            className="group flex items-center gap-5 rounded-[1.75rem] border border-line bg-surface-2 p-5 transition-colors hover:border-white/25 sm:p-7"
+          >
+            <span aria-hidden className="relative h-24 w-28 shrink-0 sm:h-28 sm:w-36">
+              {feed.trending
+                .filter((t) => t.posterUrl)
+                .slice(0, 3)
+                .map((t, i) => (
+                  <img
+                    key={t.id}
+                    src={t.posterUrl!}
+                    alt=""
+                    className={`absolute top-0 h-full rounded-xl object-cover ring-2 ring-surface-2 ${FAN[i]}`}
+                  />
+                ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xl font-extrabold tracking-tight sm:text-2xl">Not sure what to watch?</span>
+              <span className="mt-1 block font-medium text-muted">Pick a mood and swipe until something fits tonight.</span>
+            </span>
+            <ArrowRight className="size-6 shrink-0 text-primary-text transition-transform group-hover:translate-x-1" aria-hidden />
+          </Link>
+        </div>
         <Row eyebrow="For you" title="New on your services" items={feed.onMyServices} href="/search?mine=true" />
         <RankedRow title="Top 10 in India today" items={feed.trending} />
         {!me && <FeatureBento />}
