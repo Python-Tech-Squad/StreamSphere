@@ -6,11 +6,13 @@ import { useState } from 'react';
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { Bookmark, Search } from 'lucide-react';
 import { ProfileMenu } from './ProfileMenu';
+import { SearchBox } from './SearchBox';
 import { setToken } from '@/lib/client';
 
 const NAV = [
   { href: '/', label: 'Home' },
   { href: '/search', label: 'Browse' },
+  { href: '/tonight', label: 'Tonight' },
   { href: '/watchlist', label: 'Watchlist', auth: true },
 ];
 
@@ -19,7 +21,6 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
   const router = useRouter();
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
-  const [focus, setFocus] = useState(false);
   useMotionValueEvent(scrollY, 'change', (y) => setSolid(y > 24));
 
   const logout = () => {
@@ -68,23 +69,7 @@ export function HeaderBar({ user }: { user: { name: string; email: string; avata
         >
           <Search className="size-[18px]" />
         </Link>
-        <form action="/search" className="ml-auto hidden min-w-0 sm:block" role="search">
-          <motion.label
-            animate={{ width: focus ? 340 : 240 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="glass flex max-w-full items-center gap-2 rounded-full px-4 py-2"
-          >
-            <Search className="size-4 shrink-0 text-muted" aria-hidden />
-            <input
-              name="q"
-              placeholder="Movies, shows, actors"
-              aria-label="Search"
-              onFocus={() => setFocus(true)}
-              onBlur={() => setFocus(false)}
-              className="w-full bg-transparent text-sm font-semibold outline-none placeholder:text-muted"
-            />
-          </motion.label>
-        </form>
+        <SearchBox compact className="ml-auto hidden min-w-0 sm:block" />
 
         {user ? (
           <div className="flex items-center gap-1">

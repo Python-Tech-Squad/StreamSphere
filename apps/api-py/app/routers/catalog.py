@@ -78,6 +78,31 @@ async def search(
     return await catalog.search(db, p, uid)
 
 
+@router.get("/suggest")
+async def suggest(q: str = Query(max_length=100), db: AsyncSession = Depends(get_session)):
+    q = q.strip()
+    return await catalog.suggest(db, q) if len(q) >= 2 else []
+
+
+@router.get("/discover")
+async def discover(
+    genres: str | None = Query(None, max_length=200),
+    providers: str | None = Query(None, max_length=200),
+    exclude: str | None = Query(None, max_length=4000),
+    type: Literal["MOVIE", "SERIES"] | None = None,
+    max_runtime: int | None = Query(None, ge=1, le=1000),
+    mine: bool = False,
+    limit: int = Query(12, ge=1, le=30),
+    user: JwtUser | None = Depends(optional_user),
+    db: AsyncSession = Depends(get_session),
+):
+    p = catalog.DiscoverParams(
+        genres=_int_list(genres), providers=_int_list(providers), exclude=_int_list(exclude),
+        type=type, max_runtime=max_runtime, mine=mine, limit=limit,
+    )  # fmt: skip
+    return await catalog.discover(db, p, user.sub if user else None)
+
+
 @router.get("/titles/{title_id}")
 async def title(title_id: int, user: JwtUser | None = Depends(optional_user), db: AsyncSession = Depends(get_session)):
     if title_id < 1 or title_id > INT32_MAX:

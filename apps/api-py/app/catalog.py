@@ -106,6 +106,54 @@ async def search(db: AsyncSession, p: SearchParams, user_id: str | None = None) 
     return {"data": [to_card(t) for t in rows], "meta": {"page": p.page, "limit": p.limit, "total": total}}
 
 
+async def suggest(db: AsyncSession, q: str, limit: int = 6) -> list[dict]:
+    """Titles for the search box while someone types. Reads our own catalog only, so it is fast and uses no outside quota."""
+    starts = Title.name.ilike(_like(q)[1:], escape="\\")
+    query = (
+        select(Title)
+        .where(Title.name.ilike(_like(q), escape="\\"))
+        .order_by(starts.desc(), Title.popularity.desc(), Title.id)
+        .limit(limit)
+        .options(_with_providers)
+    )
+    return [to_card(t) for t in (await db.scalars(query)).all()]
+
+
+@dataclass
+class DiscoverParams:
+    genres: list[int]
+    providers: list[int]
+    exclude: list[int]
+    type: str | None = None
+    max_runtime: int | None = None
+    mine: bool = False
+    limit: int = 12
+
+
+DISCOVER_POOL = 150  # picks are random, but only among the best known matches
+
+
+async def discover(db: AsyncSession, p: DiscoverParams, user_id: str | None = None) -> list[dict]:
+    """Random titles for the "Tonight" page, leaving out what the person already saved or was just shown."""
+    provider_ids = await provider_ids_of(db, user_id) if p.mine else p.providers
+    where = [Title.poster_url.is_not(None)]
+    if p.genres:
+        where.append(Title.genres.any(TitleGenre.genre_id.in_(p.genres)))
+    if p.mine or provider_ids:
+        where.append(Title.availability.any(Availability.provider_id.in_(provider_ids)))
+    if p.type:
+        where.append(Title.type == p.type)
+    if p.max_runtime:
+        where.append(Title.runtime.between(1, p.max_runtime))
+    if p.exclude:
+        where.append(Title.id.not_in(p.exclude))
+    if user_id:
+        where.append(Title.id.not_in(select(WatchlistItem.title_id).where(WatchlistItem.user_id == user_id)))
+    pool = select(Title.id).where(*where).order_by(Title.popularity.desc(), Title.id).limit(DISCOVER_POOL).subquery()
+    query = select(Title).where(Title.id.in_(select(pool.c.id))).order_by(func.random()).limit(p.limit).options(_with_providers)
+    return [{**to_card(t), "runtime": t.runtime} for t in (await db.scalars(query)).all()]
+
+
 async def title_detail(db: AsyncSession, title_id: int, user_id: str | None = None) -> dict:
     t = await db.scalar(
         select(Title)

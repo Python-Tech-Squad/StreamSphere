@@ -9,7 +9,7 @@ export default function Privacy() {
     <InfoPage
       title={['Privacy', 'Policy']}
       intro="What we store, why we store it, and how to remove it."
-      updated="30 December 2026"
+      updated="31 December 2026"
       figure={{ figure: 'padlock', label: 'A padlock' }}
       short={[
         'We show no ads and we do not sell your data.',
@@ -47,6 +47,9 @@ export default function Privacy() {
           <li>
             <strong>Your cookie choice</strong> is saved in your browser, so we do not ask on every visit.
           </li>
+          <li>
+            <strong>Tonight picks</strong> made without an account stay in your browser until you sign in or clear your browser data.
+          </li>
         </ul>
         <CookieSettings />
       </Section>
@@ -57,6 +60,10 @@ export default function Privacy() {
             address.
           </li>
           <li>Google provides sign-in, and analytics if you accept it.</li>
+          <li>
+            Trailers play in YouTube&apos;s player. It loads only when you press Trailer; YouTube (Google) can then see your IP address and
+            may store data in your browser, under its own privacy policy.
+          </li>
           <li>
             Some images load from the servers of our data sources, which can then see your IP address. The words you search for can be sent
             to TVmaze, OMDb and TMDB to find titles, without your name or email.
