@@ -134,9 +134,15 @@ summary,
 }
 @media (hover: hover) and (pointer: fine) {
   .mark-art {
-    background: var(--art) center / 100% 100% no-repeat;
+    /* Copies shifted by a pixel lie below, so the text colour does not shine through along the soft edges. */
+    background:
+      var(--art) 0 0 / 100% 100% no-repeat,
+      var(--art) 0 -1px / 100% 100% no-repeat,
+      var(--art) 0 1px / 100% 100% no-repeat,
+      var(--art) -1px 0 / 100% 100% no-repeat,
+      var(--art) 1px 0 / 100% 100% no-repeat;
   }
-  .mark:is(:hover, :focus-visible) .mark-art {
+  :is(.mark, .service-tile):is(:hover, :focus-visible) .mark-art {
     clip-path: inset(0);
     transition-duration: 300ms;
   }

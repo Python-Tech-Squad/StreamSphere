@@ -6,6 +6,9 @@ import type { ProviderLite } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'My services · StreamSphere' };
 
+/** Series genres that are now offered as their single genres, for choices saved before that. */
+const JOINED: Record<number, number[]> = { 10759: [28, 12], 10765: [878, 14], 10768: [10752] };
+
 export default async function Page() {
   const me = await requireMe('/onboarding');
   if (!me) return <ServerWaking />;
@@ -18,7 +21,9 @@ export default async function Page() {
       initial={{
         providerIds: me.subscriptions.map((p) => p.id),
         languages: me.preference?.languages ?? [],
-        genreIds: me.preference?.genreIds ?? [],
+        genreIds: [
+          ...new Set((me.preference?.genreIds ?? []).flatMap((id) => (genres.some((g) => g.id === id) ? id : (JOINED[id] ?? id)))),
+        ],
       }}
     />
   );

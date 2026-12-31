@@ -1,13 +1,14 @@
 /**
  * Streaming services' own wordmarks in one colour (public/wordmarks, mostly from the public-domain files on Wikimedia
- * Commons; those of smaller services, such as Sun NXT and hoichoi, from their own sites).
+ * Commons; those of smaller services, such as Sun NXT and hoichoi, from their own sites or
+ * their TMDB artwork. BookMyShow: file by BMSvincent, CC BY-SA 4.0).
  * The logos belong to their owners; they are used only to say which service is meant. [name pattern, file, width, height,
  * colour of its app icon, height on the page in px]. The page heights are set by eye so the lettering looks equally big:
  * stacked or thin logos are taller, wide or heavy ones are shorter.
  */
 const MARKS: [RegExp, string, number, number, string, number][] = [
   [/^netflix$/i, 'netflix', 310, 84, '#e50914', 27],
-  [/^(amazon )?prime video$/i, 'prime-video', 286, 90, '#0779ff', 32],
+  [/^((amazon )?prime|amazon) video$/i, 'prime-video', 286, 90, '#0779ff', 32],
   [/^((jio|disney\+ )?hotstar|jiocinema)$/i, 'jiohotstar', 315, 83, '#1b1a7f', 32],
   [/^sony ?liv$/i, 'sonyliv', 179, 145, '#4a1a9e', 40],
   [/^zee5$/i, 'zee5', 179, 145, '#7a2bd0', 34],
@@ -63,10 +64,110 @@ const MARKS: [RegExp, string, number, number, string, number][] = [
   [/^tencent (video|qq)$/i, 'tencent-video', 345, 76, '#0a7cff', 25],
   [/^vivaone$/i, 'vivaone', 198, 132, '#0596b8', 40],
   [/^wow presents plus$/i, 'wow-presents-plus', 216, 120, '#e06a00', 42],
+  [/^lionsgate play$/i, 'lionsgate-play', 309, 84, '#0f5f63', 26],
+  [/^hungama( play)?$/i, 'hungama', 312, 83, '#6a2fc4', 26],
+  [/^bookmyshow$/i, 'bookmyshow', 305, 85, '#d8232f', 26],
+  [/^eros ?now( select)?$/i, 'eros-now', 423, 61, '#0b7fc0', 19],
+  [/^docubay$/i, 'docubay', 159, 164, '#c4161c', 44],
+  [/^shorts ?tv$/i, 'shortstv', 411, 63, '#c8102e', 20],
+  [/^kable ?one$/i, 'kableone', 439, 59, '#c4161c', 18],
+  [/^namma ?flix$/i, 'nammaflix', 386, 68, '#c8102e', 21],
+  [/^goldmines play$/i, 'goldmines-play', 225, 115, '#a8690a', 36],
+  [/^jojo$/i, 'jojo', 281, 93, '#e8631a', 29],
+  [/^ultra ?playbox$/i, 'ultraplaybox', 181, 144, '#0149c2', 44],
+  [/^jallosh$/i, 'jallosh', 385, 68, '#7a2a8c', 21],
+  [/^vrott$/i, 'vrott', 224, 117, '#5a2fc0', 36],
+  [/^tiger ?tv$/i, 'tiger-tv', 349, 74, '#c4681a', 23],
+  [/^ap international south cinema$/i, 'ap-international', 195, 133, '#3a3a40', 41],
+  [/^nfdc$/i, 'nfdc', 218, 120, '#3a3a40', 37],
+  [/^vi movies and tv$/i, 'vi-movies', 282, 92, '#e8202f', 29],
+  [/^anime times$/i, 'anime-times', 146, 179, '#1f6fb8', 44],
+  [/^asia premium$/i, 'asia-premium', 255, 102, '#3a3a40', 32],
+  [/^amc ?(\+|plus)$/i, 'amc-plus', 224, 116, '#1a7a70', 36],
+  [/^sony pictures$/i, 'sony-pictures', 128, 200, '#3a3a40', 44],
+  [/^bbc kids$/i, 'bbc-kids', 194, 133, '#0a8f1f', 41],
+  [/^cn rewind$/i, 'cn-rewind', 201, 130, '#3a3a40', 40],
+  [/^channel k$/i, 'channel-k', 360, 72, '#b8202f', 22],
+  [/^i ?wonder$/i, 'iwonder', 360, 72, '#1f3a6a', 22],
+  [/^indieflix shorts$/i, 'indieflix-shorts', 335, 77, '#0f7a72', 24],
+  [/^movie ?sphere ?\+?$/i, 'movie-sphere', 293, 89, '#b8208c', 28],
+  [/^movie ?saints$/i, 'moviesaints', 439, 59, '#1a5f8c', 18],
+  [/^(docalliance|da) ?films$/i, 'docalliance', 161, 161, '#3a3a40', 44],
+  [/^cultpix$/i, 'cultpix', 343, 75, '#c8202f', 23],
+  [/^takflix$/i, 'takflix', 150, 174, '#1d115e', 44],
+  [/^docsville$/i, 'docsville', 350, 74, '#e8780a', 23],
+  [/^filmzie$/i, 'filmzie', 448, 59, '#b88a0a', 18],
+  [/^dekkoo$/i, 'dekkoo', 323, 81, '#c8303a', 25],
+  [/^true story$/i, 'true-story', 475, 55, '#8a7a0a', 17],
+  [/^eventive$/i, 'eventive', 360, 72, '#0a7fd0', 22],
+  [/^shahid( vip)?$/i, 'shahid', 313, 83, '#0a9f7a', 26],
+  [/^jolt( film)?$/i, 'jolt', 292, 88, '#424242', 27],
+  [/^found ?tv$/i, 'found-tv', 282, 92, '#a8161c', 29],
+  [/^stupid co$/i, 'stupid', 265, 99, '#c4489c', 31],
+  [/^bloodstream$/i, 'bloodstream', 151, 173, '#b8161c', 44],
+  [/^movieme$/i, 'movieme', 172, 150, '#4a4a7a', 44],
+  [/^caixaforum ?\+$/i, 'caixaforum', 405, 65, '#180053', 20],
+  [/^artiflix$/i, 'artiflix', 195, 134, '#3a3a40', 42],
+  [/^artify$/i, 'artify', 171, 153, '#d87f00', 44],
+  [/^brew$/i, 'brew', 295, 88, '#db4a2c', 27],
+  [/^pijama films$/i, 'pijama-films', 265, 98, '#a8860a', 30],
 ];
 
-/** Black or white in real life too, so there is no colour file. */
-const PLAIN = ['apple-tv', 'mubi', 'hbo-max', 'canal-plus', 'broadwayhd', 'naver-tv', 'dailywire'];
+/** Black or white in real life too (some on a dark coloured icon), so there is no colour to show. */
+const PLAIN = [
+  'apple-tv',
+  'mubi',
+  'hbo-max',
+  'canal-plus',
+  'broadwayhd',
+  'naver-tv',
+  'dailywire',
+  'lionsgate-play',
+  'kableone',
+  'ap-international',
+  'nfdc',
+  'asia-premium',
+  'sony-pictures',
+  'cn-rewind',
+  'docalliance',
+  'artiflix',
+  'ultraplaybox',
+  'jallosh',
+  'vrott',
+  'channel-k',
+  'iwonder',
+  'moviesaints',
+  'takflix',
+  'jolt',
+  'found-tv',
+  'bloodstream',
+  'movieme',
+  'caixaforum',
+];
+
+/** Logos in a single colour: the one in MARKS is enough, without a colour file. */
+const ONE_COLOUR = [
+  'goldmines-play',
+  'jojo',
+  'tiger-tv',
+  'vi-movies',
+  'anime-times',
+  'amc-plus',
+  'bbc-kids',
+  'indieflix-shorts',
+  'movie-sphere',
+  'cultpix',
+  'docsville',
+  'filmzie',
+  'dekkoo',
+  'true-story',
+  'eventive',
+  'shahid',
+  'stupid',
+  'artify',
+  'brew',
+  'pijama-films',
+];
 
 const find = (name: string) => MARKS.find(([re]) => re.test(name.trim()));
 
@@ -78,13 +179,13 @@ export const brandOf = (name: string) => find(name)?.[4];
 
 /**
  * The logo in the text colour around it, at the size that matches the others. With `art`, the official colours are laid
- * over it (public/wordmarks/color) and show while the `.mark` around it is hovered. Parts that are black or white in the
+ * over it (public/wordmarks/color) and show while the `.mark` or `.service-tile` around it is hovered. Parts that are black or white in the
  * real logo are left out of that layer, so they keep the text colour and stay readable on any background.
  */
 export function Wordmark({ name, art = false }: { name: string; art?: boolean }) {
   const mark = find(name);
   if (!mark) return <span className="text-lg leading-tight font-extrabold tracking-tight">{name}</span>;
-  const [, file, w, h, , size] = mark;
+  const [, file, w, h, brand, size] = mark;
   const mask = `url(/wordmarks/${file}.webp) center / 100% 100% no-repeat`;
   return (
     <span
@@ -94,7 +195,14 @@ export function Wordmark({ name, art = false }: { name: string; art?: boolean })
       style={{ width: Math.round((size * w) / h), aspectRatio: `${w} / ${h}`, mask, WebkitMask: mask }}
     >
       {art && !PLAIN.includes(file) && (
-        <span className="mark-art" style={{ '--art': `url(/wordmarks/color/${file}.webp)` } as React.CSSProperties} />
+        <span
+          className="mark-art"
+          style={
+            {
+              '--art': ONE_COLOUR.includes(file) ? `linear-gradient(${brand}, ${brand})` : `url(/wordmarks/color/${file}.webp)`,
+            } as React.CSSProperties
+          }
+        />
       )}
     </span>
   );
@@ -116,11 +224,19 @@ const LOOP = [
   'MUBI',
   'Sun NXT',
   'Hoichoi',
+  'Lionsgate Play',
+  'Hungama Play',
   'ShemarooMe',
   'Tata Play',
   'ManoramaMAX',
   'EPIC ON',
   'Chaupal',
+  'Eros Now',
+  'BookMyShow',
+  'NammaFlix',
+  'KableOne',
+  'DocuBay',
+  'ShortsTV',
   'Plex',
   'Tubi',
   'Curiosity Stream',

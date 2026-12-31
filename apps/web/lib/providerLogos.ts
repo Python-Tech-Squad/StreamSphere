@@ -50,7 +50,6 @@ const DOMAINS: Record<string, string> = {
   'google play movies': 'play.google.com',
   'amazon video': 'primevideo.com',
   'bbc iplayer': 'bbc.co.uk',
-  'pickbox now': 'pickbox.tv',
   ruutu: 'ruutu.fi',
   'tencent qq': 'v.qq.com',
   'tencent video': 'v.qq.com',
