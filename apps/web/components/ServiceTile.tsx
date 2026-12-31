@@ -49,6 +49,7 @@ function inkOn(hex: string) {
 export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; onClick: () => void }) {
   const brand = brandOf(p.name);
   const icon = brand ? null : providerLogoUrl(p);
+  const [broken, setBroken] = useState(false); // the icon did not load: show the first letter, not an empty box
   const [color, setColor] = useState(brand ?? '#3a3a40');
   return (
     <button
@@ -78,17 +79,21 @@ export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; 
         <Check className="size-4" strokeWidth={3} />
       </span>
       {brand ? (
-        <span className="flex min-w-0 items-center justify-center px-[14%]">
-          <Wordmark name={p.name} scale={0.36} />
+        <span className="flex min-w-0 items-center justify-center px-[10%]">
+          <Wordmark name={p.name} />
         </span>
       ) : (
         <span className="flex min-w-0 gap-2 text-left max-sm:flex-col sm:items-center sm:gap-3 sm:pr-3">
-          {icon && (
+          {icon && !broken ? (
             <Image
               src={icon}
               alt=""
               width={44}
               height={44}
+              ref={(img) => {
+                if (img?.complete && !img.naturalWidth) setBroken(true); // failed before this script ran
+              }}
+              onError={() => setBroken(true)}
               onLoad={(e) => {
                 try {
                   setColor(iconColor(e.currentTarget) ?? color);
@@ -98,6 +103,13 @@ export function ServiceTile({ p, on, onClick }: { p: ProviderLite; on: boolean; 
               }}
               className="size-9 shrink-0 rounded-[10px] object-cover sm:size-11 sm:rounded-xl bg-white"
             />
+          ) : (
+            <span
+              aria-hidden
+              className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-white/10 text-lg font-extrabold sm:size-11 sm:rounded-xl"
+            >
+              {p.name.trim()[0]}
+            </span>
           )}
           <span className="line-clamp-3 min-w-0 text-sm sm:text-[15px] leading-tight font-bold">{p.name}</span>
         </span>

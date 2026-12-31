@@ -1,32 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/client';
+import { groupServices } from '@/lib/services';
 import { LANGS, type ProviderLite } from '@/lib/types';
+import { GenrePill, LanguagePill } from './ChoicePill';
 import { ServiceTile } from './ServiceTile';
 
 type Sel = { providerIds: number[]; languages: string[]; genreIds: number[] };
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-
-const ON = 'border-primary/70 bg-primary/10 text-white';
-const OFF = 'border-line bg-surface-2 text-white/70 hover:border-white/25 hover:text-white';
-const TILE = 'relative border transition-[color,background-color,border-color,transform] duration-200 ease-out active:scale-[0.97]';
-
-function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`${TILE} min-h-11 rounded-full px-5 py-2 text-sm font-bold ${on ? ON : OFF}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
@@ -56,8 +41,10 @@ export function Onboarding({
   const [all, setAll] = useState(false);
   const [picked] = useState(() => new Set(initial.providerIds)); // chosen earlier: always in sight
   const term = filter.trim().toLowerCase();
-  const matches = providers.filter((p) => p.name.toLowerCase().includes(term));
-  const shown = all || term ? matches : matches.filter((p, i) => i < FIRST || picked.has(p.id));
+  const services = useMemo(() => groupServices(providers), [providers]);
+  const isOn = (ids: number[]) => ids.some((id) => sel.providerIds.includes(id));
+  const matches = services.filter((s) => s.names.includes(term));
+  const shown = all || term ? matches : matches.filter((s, i) => i < FIRST || s.all.some((id) => picked.has(id)));
 
   async function save() {
     setBusy(true);
@@ -98,18 +85,23 @@ export function Onboarding({
           {shown.length ? (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {shown.map((p) => (
+                {shown.map(({ key, p, all, watch }) => (
                   <ServiceTile
-                    key={p.id}
+                    key={key}
                     p={p}
-                    on={sel.providerIds.includes(p.id)}
-                    onClick={() => setSel((s) => ({ ...s, providerIds: toggle(s.providerIds, p.id) }))}
+                    on={isOn(all)}
+                    onClick={() =>
+                      setSel((s) => {
+                        const rest = s.providerIds.filter((id) => !all.includes(id));
+                        return { ...s, providerIds: rest.length < s.providerIds.length ? rest : [...rest, ...watch] };
+                      })
+                    }
                   />
                 ))}
               </div>
               {shown.length < matches.length && (
                 <button type="button" onClick={() => setAll(true)} className="btn-ghost mt-5">
-                  Show all {providers.length} services
+                  Show all {services.length} services
                 </button>
               )}
             </>
@@ -122,14 +114,13 @@ export function Onboarding({
 
         <Section title="Languages you watch" hint="We'll favour these in your feed.">
           <div className="flex flex-wrap gap-2.5">
-            {Object.entries(LANGS).map(([code, label]) => (
-              <Pill
+            {Object.keys(LANGS).map((code) => (
+              <LanguagePill
                 key={code}
+                code={code}
                 on={sel.languages.includes(code)}
                 onClick={() => setSel((s) => ({ ...s, languages: toggle(s.languages, code) }))}
-              >
-                {label}
-              </Pill>
+              />
             ))}
           </div>
         </Section>
@@ -137,13 +128,12 @@ export function Onboarding({
         <Section title="Genres you love" hint="Optional. Helps us pick recommendations.">
           <div className="flex flex-wrap gap-2.5">
             {genres.map((g) => (
-              <Pill
+              <GenrePill
                 key={g.id}
+                name={g.name}
                 on={sel.genreIds.includes(g.id)}
                 onClick={() => setSel((s) => ({ ...s, genreIds: toggle(s.genreIds, g.id) }))}
-              >
-                {g.name}
-              </Pill>
+              />
             ))}
           </div>
         </Section>
@@ -152,8 +142,9 @@ export function Onboarding({
       <div className="fixed inset-x-0 bottom-5 z-40 px-4">
         <div className="glass mx-auto flex max-w-2xl items-center gap-4 rounded-full py-2.5 pr-2.5 pl-6 shadow-2xl">
           <p className="flex-1 text-sm font-bold text-muted">
-            <span className="text-text">{sel.providerIds.length}</span> services · <span className="text-text">{sel.languages.length}</span>{' '}
-            languages · <span className="text-text">{sel.genreIds.length}</span> genres
+            <span className="text-text">{services.filter((s) => isOn(s.all)).length}</span> services ·{' '}
+            <span className="text-text">{sel.languages.length}</span> languages · <span className="text-text">{sel.genreIds.length}</span>{' '}
+            genres
           </p>
           <button onClick={save} disabled={busy} className="btn-primary px-6">
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}

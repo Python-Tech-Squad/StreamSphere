@@ -42,7 +42,7 @@ export function ScrollFx() {
             whileTap={{ scale: 0.92 }}
             onClick={top}
             aria-label="Back to top"
-            className="fixed right-5 bottom-6 z-50 grid size-12 place-items-center rounded-full border border-white/20 bg-surface-2 text-white shadow-2xl transition-colors hover:bg-surface-3"
+            className={`fixed right-5 z-50 grid size-12 place-items-center rounded-full border border-white/20 bg-surface-2 text-white shadow-2xl transition-colors hover:bg-surface-3 ${path === '/onboarding' ? 'bottom-28 lg:bottom-6' : 'bottom-6' /* above the Save bar */}`}
           >
             <ArrowUp className="size-5" aria-hidden />
           </motion.button>

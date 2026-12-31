@@ -113,10 +113,38 @@ summary,
   }
 }
 .animate-marquee {
-  animation: marquee 40s linear infinite;
+  animation: marquee 80s linear infinite;
 }
 .animate-marquee:hover {
   animation-play-state: paused;
+}
+
+/* Service logos: the official colours sweep in from the left on hover. Touch screens never load the colour files. */
+.mark {
+  transition:
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms ease,
+    color 200ms ease;
+}
+.mark-art {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-art {
+    background: var(--art) center / 100% 100% no-repeat;
+  }
+  .mark:is(:hover, :focus-visible) .mark-art {
+    clip-path: inset(0);
+    transition-duration: 300ms;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mark:hover {
+    transform: scale(1.1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

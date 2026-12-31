@@ -3,11 +3,11 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { apiGet, getMe } from '@/lib/api';
 import { RankedRow, Row } from '@/components/TitleCard';
 import { Hero } from '@/components/Hero';
-import { FeatureBento, LanguageTiles, ProviderMarquee } from '@/components/HomeExtras';
+import { FeatureBento, LanguageTiles } from '@/components/HomeExtras';
 import { EmptyState } from '@/components/EmptyState';
 import { ServerWaking } from '@/components/ServerWaking';
 import { SITE } from '@/lib/site';
-import type { ProviderLite, TitleCard } from '@/lib/types';
+import type { TitleCard } from '@/lib/types';
 
 type Feed = Record<'trending' | 'newArrivals' | 'onMyServices' | 'topRated', TitleCard[]>;
 
@@ -18,7 +18,7 @@ const SITE_NAME = { '@context': 'https://schema.org', '@type': 'WebSite', name: 
 const FAN = ['left-0 -rotate-6', 'left-1/2 z-10 -translate-x-1/2', 'right-0 rotate-6'];
 
 export default async function Home() {
-  const [feed, me, providers] = await Promise.all([apiGet<Feed>('/feed/home'), getMe(), apiGet<ProviderLite[]>('/providers')]);
+  const [feed, me] = await Promise.all([apiGet<Feed>('/feed/home'), getMe()]);
   if (!feed) return <ServerWaking />;
   if (!feed.trending.length)
     return (
@@ -83,7 +83,6 @@ export default async function Home() {
         <RankedRow title="Top 10 in India today" items={feed.trending} />
         {!me && <FeatureBento />}
         <Row title="Fresh arrivals" items={feed.newArrivals} href="/search?sort=newest" />
-        <ProviderMarquee providers={providers ?? []} />
         <Row eyebrow="Critics & audiences" title="Highest rated" items={feed.topRated} href="/search?sort=rating" />
         <LanguageTiles />
         <Row title="Trending now" items={feed.trending.slice(10)} href="/search" />

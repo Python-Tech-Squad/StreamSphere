@@ -2,24 +2,8 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { Basket, Loupe, Router } from '@lucasmarkes/hairline/react';
-import type { ProviderLite } from '@/lib/types';
 import { LANGS } from '@/lib/types';
 import { HoverLink } from './HoverLink';
-import { sameMark, WordmarkLoop } from './Wordmark';
-
-/** Endless strip of the services' own logos; each opens what we list on it. Pauses on hover. */
-export function ProviderMarquee({ providers }: { providers: ProviderLite[] }) {
-  const href = (name: string) => {
-    const p = providers.find((x) => sameMark(x.name, name));
-    return p ? `/search?providers=${p.id}` : '/search';
-  };
-  return (
-    <section className="mb-12 py-6" aria-label="Supported services">
-      <h2 className="shell mb-5 text-2xl font-extrabold tracking-tight sm:text-[28px]">Streaming services you can search</h2>
-      <WordmarkLoop href={href} />
-    </section>
-  );
-}
 
 const LANG_TINT = ['#7fff00', '#ff9f0a', '#30d158', '#ff375f', '#bf5af2', '#64d2ff', '#ffd60a', '#ac8e68'];
 
